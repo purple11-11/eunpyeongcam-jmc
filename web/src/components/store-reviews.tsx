@@ -134,6 +134,10 @@ export const StoreReviews = ({ storeId, headingId }: StoreReviewsProps) => {
           <ReviewForm
             storeId={storeId}
             onSaved={handleCreated}
+            onSavedWithoutReview={() => {
+              setIsWriting(false);
+              handleRetry();
+            }}
             onCancel={() => setIsWriting(false)}
           />
         </div>
@@ -181,6 +185,7 @@ export const StoreReviews = ({ storeId, headingId }: StoreReviewsProps) => {
                   review={review}
                   onUpdated={handleUpdated}
                   onDeleted={handleDeleted}
+                  onReload={handleRetry}
                 />
               </li>
             ))}
@@ -214,6 +219,8 @@ type ReviewItemProps = {
   review: Review;
   onUpdated: (review: Review) => void;
   onDeleted: (id: string) => void;
+  // 고친 리뷰를 받지 못했을 때 목록을 다시 불러온다
+  onReload: () => void;
 };
 
 // 리뷰 하나에서 지금 하고 있는 일
@@ -225,6 +232,7 @@ const ReviewItem = ({
   review,
   onUpdated,
   onDeleted,
+  onReload,
 }: ReviewItemProps) => {
   const passwordId = useId();
   const [mode, setMode] = useState<ItemMode>(ITEM_MODE.VIEW);
@@ -267,6 +275,10 @@ const ReviewItem = ({
           onSaved={(updated) => {
             onUpdated(updated);
             setMode(ITEM_MODE.VIEW);
+          }}
+          onSavedWithoutReview={() => {
+            setMode(ITEM_MODE.VIEW);
+            onReload();
           }}
           onCancel={() => setMode(ITEM_MODE.VIEW)}
         />

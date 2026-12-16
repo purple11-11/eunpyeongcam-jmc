@@ -5,6 +5,8 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ApiError, ENDPOINT, api, toErrorMessage } from '@/lib/api';
 import { PhotoTooLargeError, resizePhoto } from '@/lib/resize-photo';
 import {
+  API_ERROR_CODE,
+  IDEMPOTENCY_KEY_HEADER,
   REVIEW_FORM_FIELD,
   REVIEW_LIMITS,
   type Review,
@@ -23,6 +25,8 @@ type ReviewFormProps = {
   // 있으면 수정 모드: 기존 내용으로 채우고, 입장 코드 대신 비밀번호로 확인한다
   review?: Review;
   onSaved: (review: Review) => void;
+  // 저장은 됐는데 저장된 리뷰를 받지 못했을 때. 폼을 닫고 목록을 다시 불러온다 (다시 올리면 중복이 된다)
+  onSavedWithoutReview: () => void;
   onCancel: () => void;
 };
 
@@ -81,10 +85,13 @@ export const ReviewForm = ({
   storeId,
   review,
   onSaved,
+  onSavedWithoutReview,
   onCancel,
 }: ReviewFormProps) => {
   const isEditing = review !== undefined;
   const formId = useId();
+  // 작성 폼을 열 때 한 번 만든다. 응답이 끊겨 다시 눌러도 같은 값을 보내서 리뷰가 두 번 생기지 않는다
+  const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [entryCode, setEntryCode] = useState(() =>
     readSaved(STORAGE_KEY.ENTRY_CODE),
   );
@@ -209,14 +216,35 @@ export const ReviewForm = ({
         form.append(REVIEW_FORM_FIELD.PHOTOS, blob, `photo-${index + 1}.jpg`),
       );
 
-      const { review: saved } = isEditing
-        ? await api.patch<ReviewResponse>(ENDPOINT.REVIEW(review.id), form)
-        : await api.post<ReviewResponse>(ENDPOINT.STORE_REVIEWS(storeId), form);
+      const rememberInputs = () => {
+        if (!isEditing) {
+          saveForNextTime(STORAGE_KEY.ENTRY_CODE, entryCode.trim());
+        }
+        saveForNextTime(STORAGE_KEY.AUTHOR_NAME, authorName.trim());
+      };
 
-      if (!isEditing) {
-        saveForNextTime(STORAGE_KEY.ENTRY_CODE, entryCode.trim());
+      let saved: Review;
+      try {
+        ({ review: saved } = isEditing
+          ? await api.patch<ReviewResponse>(ENDPOINT.REVIEW(review.id), form)
+          : await api.post<ReviewResponse>(
+              ENDPOINT.STORE_REVIEWS(storeId),
+              form,
+              { headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey } },
+            ));
+      } catch (error) {
+        if (
+          error instanceof ApiError &&
+          error.code === API_ERROR_CODE.SAVED_BUT_NOT_LOADED
+        ) {
+          rememberInputs();
+          onSavedWithoutReview();
+          return;
+        }
+        throw error;
       }
-      saveForNextTime(STORAGE_KEY.AUTHOR_NAME, authorName.trim());
+
+      rememberInputs();
       onSaved(saved);
     } catch (error) {
       // 작성에서 403은 입장 코드가 틀렸다는 뜻이다. 코드가 바뀐 것일 수 있으니 기억해 둔 값을 지운다

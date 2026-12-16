@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  API_ERROR_CODE,
   REVIEW_FORM_FIELD,
   REVIEW_LIMITS,
   type ReviewResponse,
@@ -120,7 +121,11 @@ export async function PATCH(request: Request, { params }: Context) {
       return Response.json({ review } satisfies ReviewResponse);
     } catch (error) {
       logError('[reviews:update] saved but reload failed', error);
-      return errorResponse(500, MESSAGE.SAVED_BUT_NOT_LOADED);
+      return errorResponse(
+        500,
+        MESSAGE.SAVED_BUT_NOT_LOADED,
+        API_ERROR_CODE.SAVED_BUT_NOT_LOADED,
+      );
     }
   } catch (error) {
     logError('[reviews:update]', error);

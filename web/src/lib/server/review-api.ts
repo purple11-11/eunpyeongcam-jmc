@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import {
   REVIEW_LIMITS,
+  type ApiErrorCode,
   type ApiErrorResponse,
   type Review,
 } from '@/lib/reviews';
@@ -13,11 +14,18 @@ import { REVIEW_PHOTO_TABLE, REVIEW_TABLE, getPhotoUrl } from './supabase';
 export const STORE_IDS = new Set(STORES.map((store) => store.id));
 
 // 실패 응답. 메시지는 화면에 그대로 보여 주는 문장이라 내부 정보(키 이름, DB 오류)를 넣지 않는다.
-export const errorResponse = (status: number, message: string) =>
-  Response.json({ message } satisfies ApiErrorResponse, { status });
+export const errorResponse = (
+  status: number,
+  message: string,
+  code?: ApiErrorCode,
+) =>
+  Response.json(
+    (code ? { message, code } : { message }) satisfies ApiErrorResponse,
+    { status },
+  );
 
-// 비밀번호를 MAX_FAILURES번 틀리면 그 리뷰의 수정·삭제를 MINUTES분 동안 막는다 (DB 함수 record_password_failure와 같은 값)
-export const PASSWORD_LOCK = { MAX_FAILURES: 5, MINUTES: 15 } as const;
+// 리뷰 하나에 비밀번호를 MAX_ATTEMPTS번 시도하면 MINUTES분 동안 수정·삭제를 막는다 (DB 함수 begin_password_attempt와 같은 값)
+export const PASSWORD_LOCK = { MAX_ATTEMPTS: 5, MINUTES: 15 } as const;
 
 export const MESSAGE = {
   UNAVAILABLE: '지금은 리뷰 기능을 쓸 수 없어요. 잠시 뒤에 다시 시도해 주세요.',
@@ -133,8 +141,6 @@ export const fetchPublicReview = async (
 const ownedReviewSchema = z.object({
   store_id: z.string(),
   password_hash: z.string(),
-  password_failures: z.number().int(),
-  password_locked_until: z.string().nullable(),
   review_photos: z
     .array(
       photoRowSchema.pick({ id: true, path: true, width: true, height: true }),
@@ -168,8 +174,23 @@ export const ownershipErrorResponse = (status: OwnershipFailure) => {
   }
 };
 
+// DB 함수 begin_password_attempt가 돌려주는 값
+const PASSWORD_ATTEMPT = {
+  ALLOWED: 'allowed',
+  LAST: 'last',
+  LOCKED: 'locked',
+  NOT_FOUND: 'not_found',
+} as const;
+const passwordAttemptSchema = z.enum([
+  PASSWORD_ATTEMPT.ALLOWED,
+  PASSWORD_ATTEMPT.LAST,
+  PASSWORD_ATTEMPT.LOCKED,
+  PASSWORD_ATTEMPT.NOT_FOUND,
+]);
+
 // 수정·삭제 전에 비밀번호를 확인한다. 숨겨진 리뷰는 없는 리뷰로 본다.
-// 비밀번호를 계속 넣어 보는 것을 막으려고, 틀린 횟수를 리뷰마다 세서 잠근다.
+// 비밀번호를 계속 넣어 보는 것을 막으려고, 확인하기 "전에" DB에서 시도 한 번을 센다.
+// (확인 뒤에 세면 동시에 보낸 요청들이 모두 잠금 검사를 통과해 버린다)
 export const checkOwnership = async (
   supabase: SupabaseClient,
   reviewId: string,
@@ -178,10 +199,21 @@ export const checkOwnership = async (
   | { status: typeof OWNERSHIP.OK; review: OwnedReview }
   | { status: OwnershipFailure }
 > => {
+  const { data: attemptData, error: attemptError } = await supabase.rpc(
+    'begin_password_attempt',
+    { p_review_id: reviewId },
+  );
+  if (attemptError) throw attemptError;
+  const attempt = passwordAttemptSchema.parse(attemptData);
+  if (attempt === PASSWORD_ATTEMPT.NOT_FOUND) {
+    return { status: OWNERSHIP.NOT_FOUND };
+  }
+  if (attempt === PASSWORD_ATTEMPT.LOCKED) return { status: OWNERSHIP.LOCKED };
+
   const { data, error } = await supabase
     .from(REVIEW_TABLE)
     .select(
-      `store_id, password_hash, password_failures, password_locked_until, ${REVIEW_PHOTO_TABLE} (id, path, width, height)`,
+      `store_id, password_hash, ${REVIEW_PHOTO_TABLE} (id, path, width, height)`,
     )
     .eq('id', reviewId)
     .is('hidden_at', null)
@@ -190,31 +222,23 @@ export const checkOwnership = async (
   if (!data) return { status: OWNERSHIP.NOT_FOUND };
 
   const row = ownedReviewSchema.parse(data);
-  // 잠겨 있으면 비밀번호를 확인하지 않는다 (맞는 비밀번호도 잠금이 풀린 뒤에 확인)
-  if (
-    row.password_locked_until !== null &&
-    new Date(row.password_locked_until).getTime() > Date.now()
-  ) {
-    return { status: OWNERSHIP.LOCKED };
-  }
   if (!(await verifyPassword(password, row.password_hash))) {
-    const { data: locked, error: failureError } = await supabase.rpc(
-      'record_password_failure',
-      { p_review_id: reviewId },
-    );
-    if (failureError) throw failureError;
+    // 이번이 마지막 시도였으면 이제 잠겼다고 알려 준다
     return {
-      status: locked === true ? OWNERSHIP.LOCKED : OWNERSHIP.WRONG_PASSWORD,
+      status:
+        attempt === PASSWORD_ATTEMPT.LAST
+          ? OWNERSHIP.LOCKED
+          : OWNERSHIP.WRONG_PASSWORD,
     };
   }
-  // 맞히면 틀린 횟수를 처음부터 다시 센다
-  if (row.password_failures > 0 || row.password_locked_until !== null) {
-    const { error: resetError } = await supabase
-      .from(REVIEW_TABLE)
-      .update({ password_failures: 0, password_locked_until: null })
-      .eq('id', reviewId);
-    if (resetError) throw resetError;
-  }
+
+  // 맞히면 시도 횟수와 잠금을 처음으로 되돌린다
+  const { error: resetError } = await supabase
+    .from(REVIEW_TABLE)
+    .update({ password_failures: 0, password_locked_until: null })
+    .eq('id', reviewId);
+  if (resetError) throw resetError;
+
   return {
     status: OWNERSHIP.OK,
     review: { storeId: row.store_id, photos: row.review_photos ?? [] },

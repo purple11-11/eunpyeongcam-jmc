@@ -23,7 +23,9 @@ create table public.reviews (
   -- 작성자가 수정한 시각. 수정한 적 없으면 null ("수정됨" 표시용)
   edited_at timestamptz,
   -- 관리자가 숨긴 시각. null이면 공개 (대시보드 Table Editor에서 now()로 채우면 숨겨진다)
-  hidden_at timestamptz
+  hidden_at timestamptz,
+  -- 작성 요청마다 브라우저가 만든 id (Idempotency-Key). 응답이 끊겨 다시 보내도 리뷰가 두 번 생기지 않게 한다
+  idempotency_key uuid unique
 );
 
 -- 매장별 공개 리뷰 최신순 조회용 (숨긴 리뷰는 인덱스에 넣지 않는다)
@@ -65,14 +67,17 @@ grant select, insert, update, delete
 --   수정할 때 남기는 기존 사진은 "id"도 넣는다 → 같은 id로 다시 저장돼서 화면이 가진 id가 계속 맞는다
 -- security invoker(부른 역할 권한으로 실행) + 실행 권한은 service_role에만 준다.
 
+-- 같은 idempotency_key로 이미 만든 리뷰가 있으면 새로 만들지 않고 그 리뷰 id를 돌려준다.
+-- 돌려주는 값: { "id": 리뷰 id, "created": 이번에 만들었으면 true }
 create function public.create_review(
   p_store_id text,
   p_author_name text,
   p_body text,
   p_password_hash text,
-  p_photos jsonb
+  p_photos jsonb,
+  p_idempotency_key uuid
 )
-returns uuid
+returns jsonb
 language plpgsql
 security invoker
 set search_path = ''
@@ -80,9 +85,18 @@ as $$
 declare
   v_review_id uuid;
 begin
-  insert into public.reviews (store_id, author_name, body, password_hash)
-  values (p_store_id, p_author_name, p_body, p_password_hash)
+  -- 동시에 같은 키로 두 요청이 와도 unique 제약 때문에 하나만 들어간다
+  insert into public.reviews (store_id, author_name, body, password_hash, idempotency_key)
+  values (p_store_id, p_author_name, p_body, p_password_hash, p_idempotency_key)
+  on conflict (idempotency_key) do nothing
   returning id into v_review_id;
+
+  if v_review_id is null then
+    select id into v_review_id
+    from public.reviews
+    where idempotency_key = p_idempotency_key;
+    return jsonb_build_object('id', v_review_id, 'created', false);
+  end if;
 
   insert into public.review_photos (review_id, path, position, width, height)
   select
@@ -93,7 +107,7 @@ begin
     (photo ->> 'height')::integer
   from jsonb_array_elements(p_photos) with ordinality as t (photo, idx);
 
-  return v_review_id;
+  return jsonb_build_object('id', v_review_id, 'created', true);
 end;
 $$;
 
@@ -133,41 +147,62 @@ begin
 end;
 $$;
 
--- 비밀번호를 틀렸을 때 횟수를 하나 올리고, 5번째면 15분 동안 잠근 뒤 횟수를 0으로 되돌린다.
--- 여러 요청이 동시에 와도 횟수가 빠지지 않게 한 문장(update)으로 처리한다. 잠갔으면 true를 돌려준다.
--- 값은 web/src/lib/server/review-api.ts의 PASSWORD_LOCK과 같아야 한다.
-create function public.record_password_failure(p_review_id uuid)
-returns boolean
-language sql
+-- 수정·삭제 비밀번호를 확인하기 "전에" 시도 한 번을 센다. 비밀번호 확인은 서버가 하고, 맞으면 횟수를 0으로 되돌린다.
+-- 행을 잠그고(for update) 세서, 요청 여러 개가 동시에 와도 15분에 5번까지만 비밀번호를 확인하게 된다.
+-- 돌려주는 값: 'allowed'(확인해도 됨), 'last'(확인해도 되지만 이번이 5번째라 틀리면 잠김),
+--             'locked'(잠김), 'not_found'(없거나 숨긴 리뷰)
+-- 값은 web/src/lib/server/review-api.ts의 PASSWORD_LOCK, PASSWORD_ATTEMPT와 같아야 한다.
+create function public.begin_password_attempt(p_review_id uuid)
+returns text
+language plpgsql
 security invoker
 set search_path = ''
 as $$
+declare
+  v_failures smallint;
+  v_locked_until timestamptz;
+begin
+  select password_failures, password_locked_until
+  into v_failures, v_locked_until
+  from public.reviews
+  where id = p_review_id and hidden_at is null
+  for update;
+
+  if not found then
+    return 'not_found';
+  end if;
+
+  if v_locked_until is not null and v_locked_until > now() then
+    return 'locked';
+  end if;
+
+  if v_failures + 1 >= 5 then
+    update public.reviews
+    set password_failures = 0,
+        password_locked_until = now() + interval '15 minutes'
+    where id = p_review_id;
+    return 'last';
+  end if;
+
   update public.reviews
-  set
-    password_failures = case
-      when password_failures + 1 >= 5 then 0
-      else password_failures + 1
-    end,
-    password_locked_until = case
-      when password_failures + 1 >= 5 then now() + interval '15 minutes'
-      else password_locked_until
-    end
-  where id = p_review_id
-  returning password_locked_until is not null and password_locked_until > now();
+  set password_failures = v_failures + 1
+  where id = p_review_id;
+  return 'allowed';
+end;
 $$;
 
 -- 새 함수는 기본으로 모두(PUBLIC)가 실행할 수 있어서 회수하고 서버 역할에만 준다
-revoke execute on function public.create_review (text, text, text, text, jsonb)
+revoke execute on function public.create_review (text, text, text, text, jsonb, uuid)
   from public, anon, authenticated;
 revoke execute on function public.update_review (uuid, text, text, jsonb)
   from public, anon, authenticated;
-grant execute on function public.create_review (text, text, text, text, jsonb)
+grant execute on function public.create_review (text, text, text, text, jsonb, uuid)
   to service_role;
 grant execute on function public.update_review (uuid, text, text, jsonb)
   to service_role;
-revoke execute on function public.record_password_failure (uuid)
+revoke execute on function public.begin_password_attempt (uuid)
   from public, anon, authenticated;
-grant execute on function public.record_password_failure (uuid)
+grant execute on function public.begin_password_attempt (uuid)
   to service_role;
 
 -- 사진 저장소 -----------------------------------------------------------

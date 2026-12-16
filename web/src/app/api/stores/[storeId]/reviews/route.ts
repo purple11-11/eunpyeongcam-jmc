@@ -1,5 +1,8 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import {
+  API_ERROR_CODE,
+  IDEMPOTENCY_KEY_HEADER,
   REVIEW_CURSOR_PARAM,
   REVIEW_FORM_FIELD,
   REVIEW_PAGE_SIZE,
@@ -135,7 +138,46 @@ const createReviewSchema = z.object({
   password: passwordSchema,
 });
 
+const createdReviewSchema = z.object({ id: z.uuid(), created: z.boolean() });
+const idempotencyKeySchema = z.uuid();
+
+// 같은 키로 이미 만든 리뷰가 있으면 그 리뷰를 돌려준다 (응답이 끊겨 다시 보낸 요청)
+const findReviewByIdempotencyKey = async (
+  supabase: SupabaseClient,
+  storeId: string,
+  key: string,
+) => {
+  const { data, error } = await supabase
+    .from(REVIEW_TABLE)
+    .select('id')
+    .eq('idempotency_key', key)
+    .eq('store_id', storeId)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? z.object({ id: z.uuid() }).parse(data).id : null;
+};
+
+// 저장된 리뷰를 다시 읽어 응답한다. 저장은 됐으니 읽기만 실패하면 "저장됐어요"로 알린다
+const savedReviewResponse = async (
+  supabase: SupabaseClient,
+  reviewId: string,
+  status: number,
+) => {
+  try {
+    const review = await fetchPublicReview(supabase, reviewId);
+    return Response.json({ review } satisfies ReviewResponse, { status });
+  } catch (error) {
+    logError('[reviews:create] saved but reload failed', error);
+    return errorResponse(
+      500,
+      MESSAGE.SAVED_BUT_NOT_LOADED,
+      API_ERROR_CODE.SAVED_BUT_NOT_LOADED,
+    );
+  }
+};
+
 // POST /api/stores/:storeId/reviews (multipart/form-data) → 리뷰 작성
+// Idempotency-Key 헤더가 꼭 있어야 한다. 같은 키로 다시 오면 새로 만들지 않고 처음 리뷰를 돌려준다(200)
 export async function POST(request: Request, { params }: Context) {
   const { storeId } = await params;
   if (!STORE_IDS.has(storeId)) {
@@ -143,7 +185,8 @@ export async function POST(request: Request, { params }: Context) {
   }
 
   const supabase = getSupabase();
-  const entryCode = process.env.REVIEW_ENTRY_CODE;
+  // 환경 변수에 붙여 넣다가 생긴 앞뒤 공백은 지운다. 공백뿐이면 설정이 안 된 것으로 본다
+  const entryCode = process.env.REVIEW_ENTRY_CODE?.trim();
   if (!supabase || !entryCode) return errorResponse(503, MESSAGE.UNAVAILABLE);
 
   const form = await request.formData().catch(() => null);
@@ -161,9 +204,28 @@ export async function POST(request: Request, { params }: Context) {
   if ('error' in photos) return errorResponse(400, photos.error);
 
   // 입장 코드는 사진 처리보다 먼저 확인한다 (틀리면 아무것도 저장하지 않는다)
-  // 환경 변수에 붙여 넣다가 생긴 앞뒤 공백 때문에 맞는 코드가 거절되지 않게 양쪽 다 다듬는다
-  if (!isSameSecret(input.entryCode, entryCode.trim())) {
+  if (!isSameSecret(input.entryCode, entryCode)) {
     return errorResponse(403, MESSAGE.WRONG_ENTRY_CODE);
+  }
+
+  const idempotencyKey = idempotencyKeySchema.safeParse(
+    request.headers.get(IDEMPOTENCY_KEY_HEADER),
+  );
+  if (!idempotencyKey.success) {
+    return errorResponse(400, MESSAGE.INVALID_INPUT);
+  }
+
+  // 이미 만든 요청이면 사진을 다시 처리하지 않고 바로 돌려준다
+  try {
+    const existingId = await findReviewByIdempotencyKey(
+      supabase,
+      storeId,
+      idempotencyKey.data,
+    );
+    if (existingId) return savedReviewResponse(supabase, existingId, 200);
+  } catch (error) {
+    logError('[reviews:create] idempotency lookup failed', error);
+    return errorResponse(500, MESSAGE.SERVER_ERROR);
   }
 
   const processed = await Promise.all(photos.files.map(processPhoto)).catch(
@@ -178,29 +240,26 @@ export async function POST(request: Request, { params }: Context) {
     const uploaded = await uploadPhotos(supabase, storeId, processed);
     uploadedPaths = uploaded.map((photo) => photo.path);
 
-    const { data: reviewId, error } = await supabase.rpc('create_review', {
+    const { data, error } = await supabase.rpc('create_review', {
       p_store_id: storeId,
       p_author_name: input.authorName,
       p_body: input.body,
       p_password_hash: await hashPassword(input.password),
       p_photos: toPhotoParams(uploaded),
+      p_idempotency_key: idempotencyKey.data,
     });
     if (error) throw error;
+    const result = createdReviewSchema.parse(data);
+
+    if (!result.created) {
+      // 같은 키의 요청이 동시에 와서 다른 요청이 먼저 만들었다. 이번에 올린 사진은 쓰이지 않으니 지운다
+      await removePhotoFiles(supabase, uploadedPaths);
+      uploadedPaths = [];
+      return savedReviewResponse(supabase, result.id, 200);
+    }
     // 여기부터는 리뷰가 사진과 함께 저장됐다. 아래에서 실패해도 사진 파일을 지우면 안 된다
     uploadedPaths = [];
-
-    try {
-      const review = await fetchPublicReview(
-        supabase,
-        z.string().parse(reviewId),
-      );
-      return Response.json({ review } satisfies ReviewResponse, {
-        status: 201,
-      });
-    } catch (error) {
-      logError('[reviews:create] saved but reload failed', error);
-      return errorResponse(500, MESSAGE.SAVED_BUT_NOT_LOADED);
-    }
+    return savedReviewResponse(supabase, result.id, 201);
   } catch (error) {
     logError('[reviews:create]', error);
     await removePhotoFiles(supabase, uploadedPaths);
