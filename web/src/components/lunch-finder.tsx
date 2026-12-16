@@ -170,8 +170,8 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
           </div>
         )}
 
-        {/* PC에서는 상세 패널이 이 영역(칩과 목록)을 덮는다 */}
-        <div className="relative flex min-h-0 flex-1 flex-col">
+        {/* 본문(main): 카테고리와 매장 목록. PC에서는 상세 패널이 이 영역을 덮는다 */}
+        <main className="relative flex min-h-0 flex-1 flex-col">
           <div className="shrink-0 border-b border-zinc-100">
             <CategoryChips
               total={stores.length}
@@ -198,7 +198,7 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
               {detail(selectedStore, CLOSE_STYLE.BACK)}
             </StorePanel>
           )}
-        </div>
+        </main>
       </div>
 
       {isDesktop && <div className="h-svh">{map}</div>}
