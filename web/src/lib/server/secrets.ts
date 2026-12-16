@@ -35,6 +35,6 @@ export const verifyPassword = async (password: string, stored: string) => {
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest();
 
-// 입장 코드처럼 길이가 다를 수 있는 두 값을 시간 차 없이 비교한다
+// 등록 코드처럼 길이가 다를 수 있는 두 값을 시간 차 없이 비교한다
 export const isSameSecret = (input: string, secret: string) =>
   timingSafeEqual(sha256(input), sha256(secret));

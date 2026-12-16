@@ -28,13 +28,13 @@ const RequiredMark = () => (
 
 type ReviewFormProps = {
   storeId: string;
-  // 있으면 수정 모드: 기존 내용으로 채우고, 입장 코드 대신 비밀번호로 확인한다
+  // 있으면 수정 모드: 기존 내용으로 채우고, 등록 코드 대신 비밀번호로 확인한다
   review?: Review;
   onSaved: (review: Review) => void;
   onCancel: () => void;
 };
 
-// 리뷰를 올리면 입장 코드와 이름을 이 기기에 기억해, 다음에 쓸 때 다시 입력하지 않게 한다
+// 리뷰를 올리면 등록 코드와 이름을 이 기기에 기억해, 다음에 쓸 때 다시 입력하지 않게 한다
 const STORAGE_KEY = {
   ENTRY_CODE: 'eunpyeongcam-jmc:review-entry-code',
   AUTHOR_NAME: 'eunpyeongcam-jmc:review-author-name',
@@ -102,7 +102,7 @@ const validate = (values: FieldValues, isEditing: boolean): FieldErrors => {
   if (!values.name.trim()) errors.name = '이름을 입력해 주세요.';
   if (!values.body.trim()) errors.body = '내용을 입력해 주세요.';
   if (!isEditing && !values.code.trim()) {
-    errors.code = '입장 코드를 입력해 주세요.';
+    errors.code = '등록 코드를 입력해 주세요.';
   }
   if (!values.password) {
     errors.password = '비밀번호를 입력해 주세요.';
@@ -271,7 +271,7 @@ export const ReviewForm = ({
       saveForNextTime(STORAGE_KEY.AUTHOR_NAME, values.name.trim());
       onSaved(saved);
     } catch (error) {
-      // 작성에서 403은 입장 코드가 틀렸다는 뜻이다. 코드가 바뀐 것일 수 있으니 기억해 둔 값을 지운다
+      // 작성에서 403은 등록 코드가 틀렸다는 뜻이다. 코드가 바뀐 것일 수 있으니 기억해 둔 값을 지운다
       if (!isEditing && error instanceof ApiError && error.status === 403) {
         forgetSaved(STORAGE_KEY.ENTRY_CODE);
       }
@@ -431,7 +431,7 @@ export const ReviewForm = ({
         {!isEditing && (
           <div className="space-y-1.5">
             <label htmlFor={fieldId(FIELD.CODE)} className={labelClass}>
-              입장 코드
+              등록 코드
               <RequiredMark />
             </label>
             <input

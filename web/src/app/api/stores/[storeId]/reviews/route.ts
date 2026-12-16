@@ -184,7 +184,7 @@ export async function POST(request: Request, { params }: Context) {
   const photos = readPhotoFiles(form, REVIEW_FORM_FIELD.PHOTOS);
   if ('error' in photos) return errorResponse(400, photos.error);
 
-  // 입장 코드는 사진 처리보다 먼저 확인한다 (틀리면 아무것도 저장하지 않는다)
+  // 등록 코드는 사진 처리보다 먼저 확인한다 (틀리면 아무것도 저장하지 않는다)
   if (!isSameSecret(input.entryCode, entryCode)) {
     return errorResponse(403, MESSAGE.WRONG_ENTRY_CODE);
   }

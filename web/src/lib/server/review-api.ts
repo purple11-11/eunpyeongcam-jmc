@@ -25,7 +25,7 @@ export const MESSAGE = {
   REVIEW_NOT_FOUND: '이미 지워졌거나 없는 리뷰예요.',
   INVALID_INPUT: '입력한 내용을 다시 확인해 주세요.',
   TOO_MANY_PHOTOS: `사진은 ${REVIEW_LIMITS.PHOTOS_MAX}장까지 올릴 수 있어요.`,
-  WRONG_ENTRY_CODE: '입장 코드가 맞지 않아요.',
+  WRONG_ENTRY_CODE: '등록 코드가 맞지 않아요.',
   WRONG_PASSWORD: '비밀번호가 맞지 않아요.',
   INVALID_PHOTO: '사진을 읽을 수 없어요. 다른 사진으로 시도해 주세요.',
   PHOTO_REJECTED:
