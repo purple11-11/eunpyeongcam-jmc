@@ -46,7 +46,7 @@ export const CategoryChips = ({
               centerChip(event.currentTarget);
               onChange(category);
             }}
-            className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm whitespace-nowrap transition-colors ${
+            className={`shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-sm whitespace-nowrap transition-colors ${
               isSelected
                 ? 'border-accent-700 bg-accent-700 text-white'
                 : 'border-zinc-200 bg-white text-zinc-700 hover:border-zinc-400'
