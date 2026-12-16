@@ -1,13 +1,23 @@
 'use client';
 
 import Image from 'next/image';
-import { useRef, useState, useSyncExternalStore } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { CATEGORY_ORDER, type Category, type Store } from '@/lib/stores';
 import { CategoryChips, ALL, type CategoryFilter } from './category-chips';
 import { StoreList } from './store-list';
 import { StoreMap } from './store-map';
 import { SiteFooter } from './site-footer';
 import { ReportLink } from './report-link';
+import { CLOSE_STYLE, StoreDetail, type CloseStyle } from './store-detail';
+import { StorePanel } from './store-panel';
+import { StoreSheet } from './store-sheet';
 
 type LunchFinderProps = {
   stores: Store[];
@@ -43,8 +53,11 @@ const countByCategory = (stores: Store[]) => {
 export const LunchFinder = ({ stores }: LunchFinderProps) => {
   const [category, setCategory] = useState<CategoryFilter>(ALL);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
   const isDesktop = useIsDesktop();
   const listScrollRef = useRef<HTMLDivElement>(null);
+  const mobileMapRef = useRef<HTMLDivElement>(null);
+  const detailTitleId = useId();
 
   const visibleStores =
     category === ALL
@@ -52,6 +65,42 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
       : stores.filter((store) => store.category === category);
   const selectedStore =
     visibleStores.find((store) => store.id === selectedId) ?? null;
+
+  // 매장을 고르면 지도 이동과 함께 상세(PC 왼쪽 패널, 모바일 바텀 시트)를 연다.
+  // 모바일에서 뒤로 가기를 누르면 사이트를 벗어나지 않고 상세만 닫히도록 기록을 하나 쌓는다.
+  const openDetail = (id: string) => {
+    setSelectedId(id);
+    if (isDetailOpen) return;
+    window.history.pushState({ storeDetail: true }, '');
+    setIsDetailOpen(true);
+  };
+
+  const closeDetail = useCallback(() => {
+    if (!isDetailOpen) return;
+    setIsDetailOpen(false);
+    if (window.history.state?.storeDetail) window.history.back();
+    // 닫으면 그 매장 카드로 포커스를 돌려준다
+    requestAnimationFrame(() => {
+      document
+        .querySelector<HTMLButtonElement>(`#store-${selectedId} button`)
+        ?.focus({ preventScroll: true });
+    });
+  }, [isDetailOpen, selectedId]);
+
+  useEffect(() => {
+    const handlePopState = () => setIsDetailOpen(false);
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // 열리면 매장 이름으로 포커스를 옮겨 화면 낭독기가 바로 읽게 한다
+  useEffect(() => {
+    if (!isDetailOpen) return;
+    const frame = requestAnimationFrame(() =>
+      document.getElementById(detailTitleId)?.focus({ preventScroll: true }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [isDetailOpen, detailTitleId]);
 
   // 카테고리를 바꾸면 새 목록을 처음부터 보여 준다
   const handleCategoryChange = (next: CategoryFilter) => {
@@ -63,7 +112,7 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
   // 지도에서 마커를 누르면 목록의 해당 매장이 목록 맨 위에 오도록 스크롤한다.
   // scrollIntoView는 바깥 화면까지 같이 스크롤할 수 있어서 목록 영역만 직접 스크롤한다.
   const handleSelectFromMap = (id: string) => {
-    setSelectedId(id);
+    openDetail(id);
     const list = listScrollRef.current;
     const card = document.getElementById(`store-${id}`);
     if (!list || !card) return;
@@ -73,6 +122,15 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
       list.getBoundingClientRect().top;
     list.scrollTo({ top, behavior: 'smooth' });
   };
+
+  const detail = (store: Store, closeStyle: CloseStyle) => (
+    <StoreDetail
+      store={store}
+      titleId={detailTitleId}
+      closeStyle={closeStyle}
+      onClose={closeDetail}
+    />
+  );
 
   const map = (
     <StoreMap
@@ -106,31 +164,55 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
           </p>
         </header>
 
-        {!isDesktop && <div className="h-[32svh] shrink-0">{map}</div>}
+        {!isDesktop && (
+          <div ref={mobileMapRef} className="h-[32svh] shrink-0">
+            {map}
+          </div>
+        )}
 
-        <div className="shrink-0 border-b border-zinc-100">
-          <CategoryChips
-            total={stores.length}
-            counts={countByCategory(stores)}
-            selected={category}
-            onChange={handleCategoryChange}
-          />
-        </div>
+        {/* PC에서는 상세 패널이 이 영역(칩과 목록)을 덮는다 */}
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <div className="shrink-0 border-b border-zinc-100">
+            <CategoryChips
+              total={stores.length}
+              counts={countByCategory(stores)}
+              selected={category}
+              onChange={handleCategoryChange}
+            />
+          </div>
 
-        <div
-          ref={listScrollRef}
-          className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain"
-        >
-          <StoreList
-            stores={visibleStores}
-            selectedId={selectedStore?.id ?? null}
-            onSelect={setSelectedId}
-          />
-          <SiteFooter />
+          <div
+            ref={listScrollRef}
+            className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain"
+          >
+            <StoreList
+              stores={visibleStores}
+              selectedId={selectedStore?.id ?? null}
+              onSelect={openDetail}
+            />
+            <SiteFooter />
+          </div>
+
+          {isDesktop && isDetailOpen && selectedStore && (
+            <StorePanel onClose={closeDetail} labelledBy={detailTitleId}>
+              {detail(selectedStore, CLOSE_STYLE.BACK)}
+            </StorePanel>
+          )}
         </div>
       </div>
 
       {isDesktop && <div className="h-svh">{map}</div>}
+
+      {!isDesktop && (
+        <StoreSheet
+          open={isDetailOpen && selectedStore !== null}
+          onClose={closeDetail}
+          labelledBy={detailTitleId}
+          anchorRef={mobileMapRef}
+        >
+          {selectedStore && detail(selectedStore, CLOSE_STYLE.X)}
+        </StoreSheet>
+      )}
     </div>
   );
 };

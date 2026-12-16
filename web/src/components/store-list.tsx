@@ -41,7 +41,7 @@ const StoreCard = ({ store, isSelected, onSelect }: StoreCardProps) => {
     ? `${store.roadAddress}, ${store.addressDetail}`
     : store.roadAddress;
 
-  // 카드 전체를 누르면 선택된다: 이름 버튼의 ::after가 카드를 덮고, 링크는 그 위(z-10)에 둔다
+  // 카드 전체를 누르면 상세가 열린다: 이름 버튼의 ::after가 카드 전체를 덮는다. 카카오맵 링크는 상세에만 둔다
   return (
     <article
       id={`store-${store.id}`}
@@ -56,31 +56,15 @@ const StoreCard = ({ store, isSelected, onSelect }: StoreCardProps) => {
         </span>
       </p>
 
-      <div className="mt-1 flex items-start justify-between gap-3">
-        <h2 className="text-[17px] leading-snug font-semibold">
-          <button
-            type="button"
-            aria-pressed={isSelected}
-            onClick={() => onSelect(store.id)}
-            className="focus-visible:after:ring-accent-600 text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset"
-          >
-            {store.name}
-          </button>
-        </h2>
-
-        {store.placeUrl && (
-          <a
-            href={store.placeUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="border-accent-200 text-accent-700 hover:border-accent-600 hover:bg-accent-50 relative z-10 shrink-0 rounded-full border bg-white px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors"
-          >
-            <span className="sr-only">카카오맵에서 </span>메뉴 보기
-            <span className="sr-only"> (새 창)</span>
-            <span aria-hidden="true"> ↗</span>
-          </a>
-        )}
-      </div>
+      <h2 className="mt-1 text-[17px] leading-snug font-semibold">
+        <button
+          type="button"
+          onClick={() => onSelect(store.id)}
+          className="focus-visible:after:ring-accent-600 cursor-pointer text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset"
+        >
+          {store.name}
+        </button>
+      </h2>
 
       <p className="mt-1 text-sm text-zinc-600">{address}</p>
     </article>
