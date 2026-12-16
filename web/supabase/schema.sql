@@ -59,6 +59,7 @@ grant select, insert, update, delete
 -- 작성·수정 함수 ----------------------------------------------------------
 -- 리뷰 행과 사진 행을 한 트랜잭션으로 바꾼다. 중간에 실패하면 전부 되돌아가서 반쯤 저장된 리뷰가 남지 않는다.
 -- p_photos: [{"path": "...", "width": 1280, "height": 960}, ...] 보여 줄 순서대로
+--   수정할 때 남기는 기존 사진은 "id"도 넣는다 → 같은 id로 다시 저장돼서 화면이 가진 id가 계속 맞는다
 -- security invoker(부른 역할 권한으로 실행) + 실행 권한은 service_role에만 준다.
 
 create function public.create_review(
@@ -114,10 +115,12 @@ begin
     raise exception 'review % not found', p_review_id;
   end if;
 
+  -- 순서(position)가 바뀔 수 있어서 지우고 다시 넣는다. 남긴 사진은 원래 id를 그대로 쓴다
   delete from public.review_photos where review_id = p_review_id;
 
-  insert into public.review_photos (review_id, path, position, width, height)
+  insert into public.review_photos (id, review_id, path, position, width, height)
   select
+    coalesce((photo ->> 'id')::uuid, gen_random_uuid()),
     p_review_id,
     photo ->> 'path',
     (idx - 1)::smallint,

@@ -173,6 +173,10 @@ export const logError = (label: string, error: unknown) =>
   );
 
 // DB 함수(create_review, update_review)에 넘길 사진 목록
+// 남긴 기존 사진은 id를 같이 넘겨서 수정 뒤에도 같은 id를 쓰게 한다 (새 사진은 id 없이 → DB가 만든다)
 export const toPhotoParams = (
-  photos: { path: string; width: number; height: number }[],
-) => photos.map(({ path, width, height }) => ({ path, width, height }));
+  photos: { id?: string; path: string; width: number; height: number }[],
+) =>
+  photos.map(({ id, path, width, height }) =>
+    id === undefined ? { path, width, height } : { id, path, width, height },
+  );
