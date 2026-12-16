@@ -2,7 +2,7 @@ const REPORT_FORM_URL = process.env.NEXT_PUBLIC_REPORT_FORM_URL;
 
 // 새 매장·정보 수정·폐업을 받는 구글 폼 링크. 폼 주소가 없으면 보이지 않는다.
 export const ReportLink = () => {
-  // if (!REPORT_FORM_URL) return null;
+  if (!REPORT_FORM_URL) return null;
   return (
     <a
       href={REPORT_FORM_URL}
