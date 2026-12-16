@@ -1,0 +1,18 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+.env
+
+# macOS
+.DS_Store
+
+# enrich.py 작업용 출력 (못 찾은 매장 목록)
+data/needs_review.json
