@@ -9,6 +9,9 @@ const KAKAO_JS_KEY = process.env.NEXT_PUBLIC_KAKAO_JS_KEY;
 // 카카오 지도 확대 수준: 숫자가 작을수록 가깝게 보인다. 4면 학원 주변 500m 정도가 한 화면에 들어온다.
 const INITIAL_LEVEL = 4;
 
+const MAP_ERROR_MESSAGE =
+  '지도를 불러오지 못했어요. 목록에서 매장 정보를 확인해 주세요.';
+
 type StoreMapProps = {
   stores: Store[];
   selectedStore: Store | null;
@@ -16,13 +19,9 @@ type StoreMapProps = {
 };
 
 export const StoreMap = (props: StoreMapProps) => {
+  // 키가 없으면(환경 변수 NEXT_PUBLIC_KAKAO_JS_KEY 미설정) 지도 로드 실패와 같은 안내를 보여 준다
   if (!KAKAO_JS_KEY) {
-    return (
-      <MapMessage>
-        지도를 불러올 수 없어요. NEXT_PUBLIC_KAKAO_JS_KEY 환경 변수를 확인해
-        주세요.
-      </MapMessage>
-    );
+    return <MapMessage>{MAP_ERROR_MESSAGE}</MapMessage>;
   }
   return <KakaoStoreMap appkey={KAKAO_JS_KEY} {...props} />;
 };
@@ -53,11 +52,7 @@ const KakaoStoreMap = ({
   }, [map]);
 
   if (error) {
-    return (
-      <MapMessage>
-        지도를 불러오지 못했어요. 목록에서 매장 정보를 확인해 주세요.
-      </MapMessage>
-    );
+    return <MapMessage>{MAP_ERROR_MESSAGE}</MapMessage>;
   }
   if (loading) {
     return <MapMessage>지도를 불러오는 중이에요…</MapMessage>;
