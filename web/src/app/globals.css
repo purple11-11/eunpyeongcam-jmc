@@ -1,0 +1,21 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Pretendard',
+    'Noto Sans KR', 'Malgun Gothic', sans-serif;
+
+  /* 포인트 색: SeSAC 로고의 초록(#63b66e)에서 뽑았다.
+     500은 로고 원색(면·마커용), 700은 같은 색상을 진하게 한 글자용(흰 바탕 대비 5.3:1) */
+  --color-accent-50: #f0f8f1;
+  --color-accent-100: #ddf0e0;
+  --color-accent-200: #bfe2c4;
+  --color-accent-500: #63b66e;
+  --color-accent-600: #4a9e56;
+  --color-accent-700: #337a3e;
+  --color-accent-800: #285f31;
+}
+
+body {
+  @apply bg-white text-zinc-900 antialiased;
+}
