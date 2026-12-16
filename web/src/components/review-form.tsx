@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ApiError, ENDPOINT, api, toErrorMessage } from '@/lib/api';
-import { resizePhoto } from '@/lib/resize-photo';
+import { PhotoTooLargeError, resizePhoto } from '@/lib/resize-photo';
 import {
   REVIEW_FORM_FIELD,
   REVIEW_LIMITS,
@@ -74,6 +74,8 @@ const PHOTO_NOTICE = {
 } as const;
 
 const PHOTO_READ_ERROR = '사진을 읽을 수 없어요. 다른 사진으로 시도해 주세요.';
+const PHOTO_TOO_LARGE_ERROR =
+  '사진이 너무 커서 올릴 수 없어요. 다른 사진으로 시도해 주세요.';
 
 export const ReviewForm = ({
   storeId,
@@ -146,19 +148,29 @@ export const ReviewForm = ({
   };
 
   const handleRemovePhoto = (id: string) => {
-    setPhotos((current) => {
-      const target = current.find((photo) => photo.id === id);
-      setPhotoNotice(null);
-      if (target?.source === PHOTO_SOURCE.NEW) {
-        URL.revokeObjectURL(target.previewUrl);
-      }
-      return current.filter((photo) => photo.id !== id);
-    });
+    const target = photos.find((photo) => photo.id === id);
+    if (target?.source === PHOTO_SOURCE.NEW) {
+      URL.revokeObjectURL(target.previewUrl);
+    }
+    setPhotoNotice(null);
+    setPhotos((current) => current.filter((photo) => photo.id !== id));
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isSubmitting) return;
+
+    // 공백만 넣으면 브라우저의 required는 통과하지만 서버는 거절한다. 보내기 전에 어느 칸인지 알려 준다
+    const blankField = !authorName.trim()
+      ? '이름'
+      : !body.trim()
+        ? '내용'
+        : null;
+    if (blankField) {
+      setErrorMessage(`${blankField}을 입력해 주세요.`);
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorMessage(null);
 
@@ -185,8 +197,12 @@ export const ReviewForm = ({
       let resized: Blob[];
       try {
         resized = await Promise.all(newFiles.map(resizePhoto));
-      } catch {
-        setErrorMessage(PHOTO_READ_ERROR);
+      } catch (error) {
+        setErrorMessage(
+          error instanceof PhotoTooLargeError
+            ? PHOTO_TOO_LARGE_ERROR
+            : PHOTO_READ_ERROR,
+        );
         return;
       }
       resized.forEach((blob, index) =>

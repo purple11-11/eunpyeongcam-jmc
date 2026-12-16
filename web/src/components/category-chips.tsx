@@ -45,6 +45,8 @@ export const CategoryChips = ({
   // 마우스로 끌어서 넘기기. 터치는 브라우저 기본 스크롤을 쓴다.
   const handlePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     const row = rowRef.current;
+    // 지난번 끌기가 칩 줄 밖에서 끝나 클릭이 안 왔으면 표시가 남아 있으니, 누를 때마다 지운다
+    suppressClickRef.current = false;
     if (!row || event.pointerType !== 'mouse' || event.button !== 0) return;
     dragRef.current = {
       pointerId: event.pointerId,
@@ -58,6 +60,11 @@ export const CategoryChips = ({
     const row = rowRef.current;
     const drag = dragRef.current;
     if (!row || !drag || drag.pointerId !== event.pointerId) return;
+    // 마우스 버튼을 이미 뗐는데 떼는 순간을 놓친 경우(칩 줄 밖에서 뗌 등): 끌기를 끝낸다
+    if ((event.buttons & 1) === 0) {
+      dragRef.current = null;
+      return;
+    }
     const dx = event.clientX - drag.startX;
     if (!drag.moved && Math.abs(dx) < DRAG_THRESHOLD_PX) return;
     if (!drag.moved) {
@@ -83,6 +90,7 @@ export const CategoryChips = ({
       onPointerMove={handlePointerMove}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
+      onLostPointerCapture={endDrag}
       onClickCapture={(event) => {
         if (!suppressClickRef.current) return;
         suppressClickRef.current = false;
