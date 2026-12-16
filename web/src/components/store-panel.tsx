@@ -26,7 +26,7 @@ export const StorePanel = ({
   return (
     <section
       aria-labelledby={labelledBy}
-      className="absolute inset-0 z-20 overflow-y-auto overscroll-contain bg-white transition-[opacity,translate] duration-200 ease-out starting:-translate-x-3 starting:opacity-0"
+      className="absolute inset-0 z-20 scrollbar-gutter-stable overflow-y-auto overscroll-contain bg-white transition-[opacity,translate] duration-200 ease-out starting:-translate-x-3 starting:opacity-0"
     >
       {children}
     </section>
