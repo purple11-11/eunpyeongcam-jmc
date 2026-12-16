@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { CATEGORY_ORDER, type Category, type Store } from '@/lib/stores';
 import { CategoryChips, ALL, type CategoryFilter } from './category-chips';
@@ -88,7 +89,14 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
         <header className="shrink-0 px-5 pt-5 pb-3">
           <div className="flex items-center justify-between gap-3">
             <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight">
-              <span aria-hidden="true">🌱</span>
+              {/* 파비콘과 같은 🌱 이미지(src/app/icon.svg). 텍스트 이모지는 OS마다 모양이 달라 이미지로 쓴다 */}
+              <Image
+                src="/icon.svg"
+                alt=""
+                width={26}
+                height={26}
+                unoptimized
+              />
               은평캠 점메추
             </h1>
             <ReportLink />
@@ -111,7 +119,7 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
 
         <div
           ref={listScrollRef}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+          className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain"
         >
           <StoreList
             stores={visibleStores}
