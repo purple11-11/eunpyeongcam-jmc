@@ -1,7 +1,7 @@
 [project]
 name = "eunpyeong-jmc"
 version = "0.1.0"
-description = "Add your description here"
+description = "은평캠 점메추 매장 데이터 보강 스크립트 (카카오 로컬 API)"
 readme = "README.md"
 authors = [
     { name = "young", email = "purple11_11@naver.com" }
