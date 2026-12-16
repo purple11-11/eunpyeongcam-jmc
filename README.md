@@ -183,6 +183,11 @@ pnpm dev
 
 ## 출처와 라이선스
 
+이 저장소의 코드와 매장 데이터는 공부와 포트폴리오 목적으로 공개합니다.
+허락 없이 복제, 재배포, 상업적으로 이용할 수 없습니다. 참고하고 싶으시면 [이슈](https://github.com/purple11-11/eunpyeongcam-jmc/issues)로 편하게 말씀해 주세요.
+
+© 2026 purple11-11. All rights reserved.
+
 - 매장 위치·분류·장소 링크: [카카오 로컬 API](https://developers.kakao.com/docs/latest/ko/local/common), 지도: 카카오맵
 - 🌱 아이콘: [Google Noto Emoji](https://github.com/googlefonts/noto-emoji)(Apache 2.0)의 새싹 이모지에서 흙을 지워 사용
 - 공유 이미지 글꼴: [Pretendard](https://github.com/orioncactus/pretendard)(SIL OFL 1.1), 라이선스 전문은 `web/src/assets/fonts/OFL.txt`
