@@ -10,7 +10,7 @@
     "lat": 37.60068538677121,
     "lng": 126.93464586776477,
     "distance": 63,
-    "walkMinutes": 1,
+    "walkMinutes": 2,
     "placeUrl": "https://place.map.kakao.com/1829149109",
     "recommendedMenu": null
   },
@@ -25,7 +25,7 @@
     "lat": 37.60070156506147,
     "lng": 126.93457451124509,
     "distance": 67,
-    "walkMinutes": 1,
+    "walkMinutes": 2,
     "placeUrl": "https://place.map.kakao.com/157184226",
     "recommendedMenu": null
   },
@@ -160,7 +160,7 @@
     "lat": 37.6008412936276,
     "lng": 126.933101109609,
     "distance": 183,
-    "walkMinutes": 3,
+    "walkMinutes": 4,
     "placeUrl": "https://place.map.kakao.com/1250932613",
     "recommendedMenu": null
   },
@@ -175,7 +175,7 @@
     "lat": 37.6013034018978,
     "lng": 126.932925169537,
     "distance": 197,
-    "walkMinutes": 3,
+    "walkMinutes": 4,
     "placeUrl": "https://place.map.kakao.com/1944318991",
     "recommendedMenu": null
   },
@@ -190,7 +190,7 @@
     "lat": 37.6012745695682,
     "lng": 126.932924062996,
     "distance": 197,
-    "walkMinutes": 3,
+    "walkMinutes": 4,
     "placeUrl": "https://place.map.kakao.com/1792695880",
     "recommendedMenu": null
   },
@@ -220,7 +220,7 @@
     "lat": 37.6009132107332,
     "lng": 126.932815674934,
     "distance": 207,
-    "walkMinutes": 4,
+    "walkMinutes": 5,
     "placeUrl": "https://place.map.kakao.com/19182801",
     "recommendedMenu": null
   },
@@ -235,7 +235,7 @@
     "lat": 37.59963600212223,
     "lng": 126.93679495303043,
     "distance": 217,
-    "walkMinutes": 4,
+    "walkMinutes": 5,
     "placeUrl": "https://place.map.kakao.com/1536806605",
     "recommendedMenu": null
   },
@@ -250,7 +250,7 @@
     "lat": 37.600954560106096,
     "lng": 126.93264690681768,
     "distance": 221,
-    "walkMinutes": 4,
+    "walkMinutes": 5,
     "placeUrl": "https://place.map.kakao.com/363910736",
     "recommendedMenu": null
   },
@@ -265,7 +265,7 @@
     "lat": 37.6013158635645,
     "lng": 126.932657905378,
     "distance": 221,
-    "walkMinutes": 4,
+    "walkMinutes": 5,
     "placeUrl": "https://place.map.kakao.com/1887388131",
     "recommendedMenu": null
   },
@@ -280,7 +280,7 @@
     "lat": 37.6013273522234,
     "lng": 126.932266074929,
     "distance": 255,
-    "walkMinutes": 4,
+    "walkMinutes": 5,
     "placeUrl": "https://place.map.kakao.com/566422511",
     "recommendedMenu": null
   },
@@ -295,7 +295,7 @@
     "lat": 37.60351485825778,
     "lng": 126.93530248496307,
     "distance": 268,
-    "walkMinutes": 4,
+    "walkMinutes": 6,
     "placeUrl": "https://place.map.kakao.com/1680189416",
     "recommendedMenu": null
   },
@@ -310,7 +310,7 @@
     "lat": 37.6035166639674,
     "lng": 126.935309278166,
     "distance": 268,
-    "walkMinutes": 4,
+    "walkMinutes": 6,
     "placeUrl": "https://place.map.kakao.com/495669104",
     "recommendedMenu": null
   },
@@ -325,7 +325,7 @@
     "lat": 37.6035063793046,
     "lng": 126.934630942896,
     "distance": 271,
-    "walkMinutes": 5,
+    "walkMinutes": 6,
     "placeUrl": "https://place.map.kakao.com/1765627503",
     "recommendedMenu": null
   },
@@ -340,7 +340,7 @@
     "lat": 37.60053526676556,
     "lng": 126.93206635539323,
     "distance": 279,
-    "walkMinutes": 5,
+    "walkMinutes": 6,
     "placeUrl": "https://place.map.kakao.com/1458543729",
     "recommendedMenu": null
   },
@@ -355,7 +355,7 @@
     "lat": 37.6014316827027,
     "lng": 126.931945502765,
     "distance": 285,
-    "walkMinutes": 5,
+    "walkMinutes": 6,
     "placeUrl": "https://place.map.kakao.com/1827934608",
     "recommendedMenu": null
   },
@@ -370,7 +370,7 @@
     "lat": 37.600485640538885,
     "lng": 126.93194183483837,
     "distance": 291,
-    "walkMinutes": 5,
+    "walkMinutes": 6,
     "placeUrl": "https://place.map.kakao.com/1277007620",
     "recommendedMenu": null
   },
@@ -385,7 +385,7 @@
     "lat": 37.6016442038576,
     "lng": 126.931750530734,
     "distance": 306,
-    "walkMinutes": 5,
+    "walkMinutes": 6,
     "placeUrl": "https://place.map.kakao.com/20689366",
     "recommendedMenu": null
   },
@@ -400,7 +400,7 @@
     "lat": 37.598781119532255,
     "lng": 126.93709009745149,
     "distance": 308,
-    "walkMinutes": 5,
+    "walkMinutes": 6,
     "placeUrl": "https://place.map.kakao.com/1267664709",
     "recommendedMenu": null
   },
@@ -415,7 +415,7 @@
     "lat": 37.6038612829641,
     "lng": 126.934637540389,
     "distance": 310,
-    "walkMinutes": 5,
+    "walkMinutes": 7,
     "placeUrl": null,
     "recommendedMenu": null
   },
@@ -430,7 +430,7 @@
     "lat": 37.6004916531813,
     "lng": 126.931433374871,
     "distance": 334,
-    "walkMinutes": 5,
+    "walkMinutes": 7,
     "placeUrl": "https://place.map.kakao.com/1048963793",
     "recommendedMenu": null
   },
@@ -445,7 +445,7 @@
     "lat": 37.6015645773912,
     "lng": 126.931166268765,
     "distance": 355,
-    "walkMinutes": 6,
+    "walkMinutes": 7,
     "placeUrl": "https://place.map.kakao.com/12662671",
     "recommendedMenu": null
   },
@@ -460,7 +460,7 @@
     "lat": 37.59985915413992,
     "lng": 126.93142716088929,
     "distance": 356,
-    "walkMinutes": 6,
+    "walkMinutes": 7,
     "placeUrl": "https://place.map.kakao.com/883537604",
     "recommendedMenu": null
   },
@@ -475,7 +475,7 @@
     "lat": 37.6015283922294,
     "lng": 126.930917167271,
     "distance": 376,
-    "walkMinutes": 6,
+    "walkMinutes": 8,
     "placeUrl": "https://place.map.kakao.com/8399985",
     "recommendedMenu": null
   },
@@ -490,7 +490,7 @@
     "lat": 37.59970493716455,
     "lng": 126.93117364406153,
     "distance": 383,
-    "walkMinutes": 6,
+    "walkMinutes": 8,
     "placeUrl": "https://place.map.kakao.com/572987609",
     "recommendedMenu": null
   },
@@ -505,7 +505,7 @@
     "lat": 37.601132670946114,
     "lng": 126.93059932173905,
     "distance": 401,
-    "walkMinutes": 6,
+    "walkMinutes": 8,
     "placeUrl": "https://place.map.kakao.com/22318728",
     "recommendedMenu": null
   },
@@ -520,7 +520,7 @@
     "lat": 37.60153797233969,
     "lng": 126.93035434010696,
     "distance": 426,
-    "walkMinutes": 7,
+    "walkMinutes": 9,
     "placeUrl": "https://place.map.kakao.com/15386319",
     "recommendedMenu": null
   },
@@ -535,7 +535,7 @@
     "lat": 37.601158564587514,
     "lng": 126.93020068392899,
     "distance": 436,
-    "walkMinutes": 7,
+    "walkMinutes": 9,
     "placeUrl": "https://place.map.kakao.com/27295028",
     "recommendedMenu": null
   },
@@ -550,7 +550,7 @@
     "lat": 37.60057920790556,
     "lng": 126.93016725268483,
     "distance": 443,
-    "walkMinutes": 7,
+    "walkMinutes": 9,
     "placeUrl": "https://place.map.kakao.com/1113345355",
     "recommendedMenu": null
   },
@@ -565,7 +565,7 @@
     "lat": 37.6004827932562,
     "lng": 126.930152621404,
     "distance": 446,
-    "walkMinutes": 7,
+    "walkMinutes": 9,
     "placeUrl": "https://place.map.kakao.com/1168574585",
     "recommendedMenu": null
   },
@@ -580,7 +580,7 @@
     "lat": 37.6028111650861,
     "lng": 126.930512828712,
     "distance": 451,
-    "walkMinutes": 7,
+    "walkMinutes": 9,
     "placeUrl": "https://place.map.kakao.com/751874580",
     "recommendedMenu": null
   },
@@ -595,7 +595,7 @@
     "lat": 37.601153061424,
     "lng": 126.930036487393,
     "distance": 451,
-    "walkMinutes": 7,
+    "walkMinutes": 9,
     "placeUrl": "https://place.map.kakao.com/784783700",
     "recommendedMenu": null
   },
@@ -610,7 +610,7 @@
     "lat": 37.59942158602979,
     "lng": 126.93042312445817,
     "distance": 456,
-    "walkMinutes": 7,
+    "walkMinutes": 9,
     "placeUrl": "https://place.map.kakao.com/590751821",
     "recommendedMenu": null
   },
@@ -625,7 +625,7 @@
     "lat": 37.6017206850772,
     "lng": 126.930035955837,
     "distance": 456,
-    "walkMinutes": 7,
+    "walkMinutes": 9,
     "placeUrl": "https://place.map.kakao.com/815420624",
     "recommendedMenu": null
   },
@@ -640,7 +640,7 @@
     "lat": 37.60115482041881,
     "lng": 126.92996401052095,
     "distance": 457,
-    "walkMinutes": 7,
+    "walkMinutes": 9,
     "placeUrl": "https://place.map.kakao.com/21233868",
     "recommendedMenu": null
   },
@@ -655,7 +655,7 @@
     "lat": 37.6016584341213,
     "lng": 126.929896724871,
     "distance": 467,
-    "walkMinutes": 7,
+    "walkMinutes": 10,
     "placeUrl": "https://place.map.kakao.com/1191347522",
     "recommendedMenu": null
   },
@@ -670,7 +670,7 @@
     "lat": 37.60158687449372,
     "lng": 126.9297099407484,
     "distance": 483,
-    "walkMinutes": 8,
+    "walkMinutes": 10,
     "placeUrl": "https://place.map.kakao.com/12048316",
     "recommendedMenu": null
   },
@@ -685,7 +685,7 @@
     "lat": 37.60200973802657,
     "lng": 126.92975823774975,
     "distance": 486,
-    "walkMinutes": 8,
+    "walkMinutes": 10,
     "placeUrl": "https://place.map.kakao.com/315343041",
     "recommendedMenu": null
   },
@@ -700,7 +700,7 @@
     "lat": 37.6015727087143,
     "lng": 126.929675981124,
     "distance": 486,
-    "walkMinutes": 8,
+    "walkMinutes": 10,
     "placeUrl": "https://place.map.kakao.com/1048850879",
     "recommendedMenu": null
   },
@@ -715,7 +715,7 @@
     "lat": 37.6016114337326,
     "lng": 126.929646501433,
     "distance": 488,
-    "walkMinutes": 8,
+    "walkMinutes": 10,
     "placeUrl": "https://place.map.kakao.com/1133190444",
     "recommendedMenu": null
   },
@@ -730,7 +730,7 @@
     "lat": 37.60558437473077,
     "lng": 126.93519763577032,
     "distance": 498,
-    "walkMinutes": 8,
+    "walkMinutes": 10,
     "placeUrl": "https://place.map.kakao.com/1970132184",
     "recommendedMenu": null
   },
@@ -745,7 +745,7 @@
     "lat": 37.6018555682245,
     "lng": 126.929589649734,
     "distance": 498,
-    "walkMinutes": 8,
+    "walkMinutes": 10,
     "placeUrl": "https://place.map.kakao.com/15623485",
     "recommendedMenu": null
   },
@@ -760,7 +760,7 @@
     "lat": 37.6018699732514,
     "lng": 126.929571517179,
     "distance": 499,
-    "walkMinutes": 8,
+    "walkMinutes": 10,
     "placeUrl": "https://place.map.kakao.com/21326707",
     "recommendedMenu": null
   },
@@ -775,7 +775,7 @@
     "lat": 37.601882589136636,
     "lng": 126.92957490259494,
     "distance": 499,
-    "walkMinutes": 8,
+    "walkMinutes": 10,
     "placeUrl": "https://place.map.kakao.com/2142158157",
     "recommendedMenu": null
   },
@@ -790,7 +790,7 @@
     "lat": 37.5994985863796,
     "lng": 126.929605459749,
     "distance": 520,
-    "walkMinutes": 8,
+    "walkMinutes": 11,
     "placeUrl": "https://place.map.kakao.com/74526928",
     "recommendedMenu": null
   },
@@ -805,7 +805,7 @@
     "lat": 37.60159224613409,
     "lng": 126.92920034128828,
     "distance": 528,
-    "walkMinutes": 8,
+    "walkMinutes": 11,
     "placeUrl": "https://place.map.kakao.com/889996328",
     "recommendedMenu": null
   },
@@ -820,7 +820,7 @@
     "lat": 37.60178326549819,
     "lng": 126.92921601435597,
     "distance": 529,
-    "walkMinutes": 8,
+    "walkMinutes": 11,
     "placeUrl": "https://place.map.kakao.com/11616973",
     "recommendedMenu": null
   },
@@ -835,7 +835,7 @@
     "lat": 37.601665148115,
     "lng": 126.929070042394,
     "distance": 540,
-    "walkMinutes": 9,
+    "walkMinutes": 11,
     "placeUrl": "https://place.map.kakao.com/134173127",
     "recommendedMenu": null
   },
@@ -850,7 +850,7 @@
     "lat": 37.6012154887629,
     "lng": 126.928961756371,
     "distance": 546,
-    "walkMinutes": 9,
+    "walkMinutes": 11,
     "placeUrl": "https://place.map.kakao.com/1647375793",
     "recommendedMenu": null
   },
@@ -865,7 +865,7 @@
     "lat": 37.6018002557413,
     "lng": 126.929001968013,
     "distance": 548,
-    "walkMinutes": 9,
+    "walkMinutes": 11,
     "placeUrl": "https://place.map.kakao.com/1068081485",
     "recommendedMenu": null
   },
@@ -880,7 +880,7 @@
     "lat": 37.60164885878243,
     "lng": 126.92895115240769,
     "distance": 550,
-    "walkMinutes": 9,
+    "walkMinutes": 11,
     "placeUrl": "https://place.map.kakao.com/815491252",
     "recommendedMenu": null
   },
@@ -895,7 +895,7 @@
     "lat": 37.6016190851938,
     "lng": 126.928883234777,
     "distance": 556,
-    "walkMinutes": 9,
+    "walkMinutes": 11,
     "placeUrl": "https://place.map.kakao.com/872241825",
     "recommendedMenu": null
   },
@@ -910,7 +910,7 @@
     "lat": 37.60212996281,
     "lng": 126.928909927031,
     "distance": 562,
-    "walkMinutes": 9,
+    "walkMinutes": 11,
     "placeUrl": "https://place.map.kakao.com/71441383",
     "recommendedMenu": null
   },
@@ -925,7 +925,7 @@
     "lat": 37.60212996281,
     "lng": 126.928909927031,
     "distance": 562,
-    "walkMinutes": 9,
+    "walkMinutes": 11,
     "placeUrl": "https://place.map.kakao.com/1877126754",
     "recommendedMenu": null
   },
@@ -940,7 +940,7 @@
     "lat": 37.60112975408153,
     "lng": 126.9287285583402,
     "distance": 566,
-    "walkMinutes": 9,
+    "walkMinutes": 11,
     "placeUrl": "https://place.map.kakao.com/18507766",
     "recommendedMenu": null
   },
@@ -955,7 +955,7 @@
     "lat": 37.6016856792169,
     "lng": 126.928751809109,
     "distance": 568,
-    "walkMinutes": 9,
+    "walkMinutes": 12,
     "placeUrl": "https://place.map.kakao.com/112013037",
     "recommendedMenu": null
   },
@@ -970,7 +970,7 @@
     "lat": 37.6019776217988,
     "lng": 126.928787768704,
     "distance": 570,
-    "walkMinutes": 9,
+    "walkMinutes": 12,
     "placeUrl": "https://place.map.kakao.com/26874514",
     "recommendedMenu": null
   },
@@ -985,7 +985,7 @@
     "lat": 37.6024574203071,
     "lng": 126.928822870137,
     "distance": 577,
-    "walkMinutes": 9,
+    "walkMinutes": 12,
     "placeUrl": null,
     "recommendedMenu": null
   },
@@ -1000,7 +1000,7 @@
     "lat": 37.6027994282017,
     "lng": 126.928959117798,
     "distance": 578,
-    "walkMinutes": 9,
+    "walkMinutes": 12,
     "placeUrl": "https://place.map.kakao.com/15249130",
     "recommendedMenu": null
   }

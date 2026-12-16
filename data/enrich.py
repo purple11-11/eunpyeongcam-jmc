@@ -1,7 +1,7 @@
 """stores.csv(직접 정리한 식권 사용처)를 카카오 로컬 API로 채워 stores.json을 만든다.
 
 실행: 프로젝트 폴더에서 `uv run python data/enrich.py`
-- 찾은 매장 → data/stores.json
+- 찾은 매장 → web/src/data/stores.json (화면에서 바로 읽는다)
 - 자동으로 못 찾은 매장 → data/needs_review.json
 
 못 찾은 매장 처리 방법 (CSV에서):
@@ -24,7 +24,8 @@ from dotenv import load_dotenv
 
 DATA_DIR = Path(__file__).parent
 CSV_PATH = DATA_DIR / "stores.csv"
-OUTPUT_PATH = DATA_DIR / "stores.json"
+# 화면(web)이 바로 읽는 위치에 쓴다
+OUTPUT_PATH = DATA_DIR.parent / "web" / "src" / "data" / "stores.json"
 REVIEW_PATH = DATA_DIR / "needs_review.json"
 
 KAKAO_KEYWORD_URL = "https://dapi.kakao.com/v2/local/search/keyword.json"
@@ -36,8 +37,10 @@ CAMPUS_LAT = "37.6011001183175"
 EARTH_RADIUS_M = 6_371_000
 SEARCH_RADIUS_M = 2000
 
-# 도보 속도: 시속 4km = 분당 약 67m (직선거리라 실제보다 조금 짧게 나온다)
+# 도보 속도: 시속 4km = 분당 약 67m
 WALK_METERS_PER_MINUTE = 67
+# 직선거리를 실제 걷는 거리로 어림하는 우회 계수. 도시에서는 보통 1.2~1.4배이고, 신호 대기까지 생각해 1.3으로 둔다.
+WALK_DETOUR_FACTOR = 1.3
 
 
 # 화면 필터에 쓸 카테고리 값. 화면 코드와 같은 값을 써야 한다.
@@ -208,7 +211,7 @@ def distance_from_campus(lat: float, lng: float) -> int:
 
 
 def walk_minutes_for(distance: int) -> int:
-    return max(1, math.ceil(distance / WALK_METERS_PER_MINUTE))
+    return max(1, math.ceil(distance * WALK_DETOUR_FACTOR / WALK_METERS_PER_MINUTE))
 
 
 def place_id_from_url(url: str) -> str | None:
