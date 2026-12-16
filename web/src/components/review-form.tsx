@@ -1,7 +1,14 @@
 'use client';
 
 import Image from 'next/image';
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react';
 import { ApiError, ENDPOINT, api, toErrorMessage } from '@/lib/api';
 import { PhotoTooLargeError, resizePhoto } from '@/lib/resize-photo';
 import {
@@ -78,6 +85,44 @@ const PHOTO_READ_ERROR = '사진을 읽을 수 없어요. 다른 사진으로 �
 const PHOTO_TOO_LARGE_ERROR =
   '사진이 너무 커서 올릴 수 없어요. 다른 사진으로 시도해 주세요.';
 
+// 글자 칸. 값과 오류 문구의 키, 화면 id 끝부분으로 쓴다 (순서 = 화면 순서)
+const FIELD = {
+  NAME: 'name',
+  BODY: 'body',
+  CODE: 'code',
+  PASSWORD: 'password',
+} as const;
+type Field = (typeof FIELD)[keyof typeof FIELD];
+type FieldValues = Record<Field, string>;
+type FieldErrors = Partial<Record<Field, string>>;
+
+// 보내기 전 확인. 공백만 넣은 것도 빈 칸으로 본다 (서버도 거절한다)
+const validate = (values: FieldValues, isEditing: boolean): FieldErrors => {
+  const errors: FieldErrors = {};
+  if (!values.name.trim()) errors.name = '이름을 입력해 주세요.';
+  if (!values.body.trim()) errors.body = '내용을 입력해 주세요.';
+  if (!isEditing && !values.code.trim()) {
+    errors.code = '입장 코드를 입력해 주세요.';
+  }
+  if (!values.password) {
+    errors.password = '비밀번호를 입력해 주세요.';
+  } else if (
+    !isEditing &&
+    values.password.length < REVIEW_LIMITS.PASSWORD_MIN_LENGTH
+  ) {
+    errors.password = `비밀번호는 ${REVIEW_LIMITS.PASSWORD_MIN_LENGTH}자 이상이에요.`;
+  }
+  return errors;
+};
+
+// 칸 아래 오류 문구. 브라우저 기본 말풍선은 모바일에서 키보드에 가려서 직접 보여 준다
+const FieldError = ({ id, message }: { id: string; message?: string }) =>
+  message ? (
+    <p id={id} className="pl-1 text-xs font-medium text-red-600">
+      {message}
+    </p>
+  ) : null;
+
 export const ReviewForm = ({
   storeId,
   review,
@@ -88,14 +133,13 @@ export const ReviewForm = ({
   const formId = useId();
   // 작성 폼을 열 때 한 번 만든다. 응답이 끊겨 다시 눌러도 같은 값을 보내서 리뷰가 두 번 생기지 않는다
   const [idempotencyKey] = useState(() => crypto.randomUUID());
-  const [entryCode, setEntryCode] = useState(() =>
-    readSaved(STORAGE_KEY.ENTRY_CODE),
-  );
-  const [authorName, setAuthorName] = useState(
-    () => review?.authorName ?? readSaved(STORAGE_KEY.AUTHOR_NAME),
-  );
-  const [body, setBody] = useState(review?.body ?? '');
-  const [password, setPassword] = useState('');
+  const [values, setValues] = useState<FieldValues>(() => ({
+    name: review?.authorName ?? readSaved(STORAGE_KEY.AUTHOR_NAME),
+    body: review?.body ?? '',
+    code: readSaved(STORAGE_KEY.ENTRY_CODE),
+    password: '',
+  }));
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [photos, setPhotos] = useState<Photo[]>(
     () =>
       review?.photos.map((photo) => ({
@@ -163,14 +207,14 @@ export const ReviewForm = ({
     event.preventDefault();
     if (isSubmitting) return;
 
-    // 공백만 넣으면 브라우저의 required는 통과하지만 서버는 거절한다. 보내기 전에 어느 칸인지 알려 준다
-    const blankField = !authorName.trim()
-      ? '이름'
-      : !body.trim()
-        ? '내용'
-        : null;
-    if (blankField) {
-      setErrorMessage(`${blankField}을 입력해 주세요.`);
+    const nextErrors = validate(values, isEditing);
+    setErrors(nextErrors);
+    const firstInvalid = Object.values(FIELD).find(
+      (field) => nextErrors[field],
+    );
+    if (firstInvalid) {
+      // 첫 번째 잘못된 칸으로 커서를 옮긴다 (모바일에서는 바텀시트가 이때 펼쳐진다)
+      document.getElementById(fieldId(firstInvalid))?.focus();
       return;
     }
 
@@ -183,10 +227,10 @@ export const ReviewForm = ({
 
     try {
       const form = new FormData();
-      form.set(REVIEW_FORM_FIELD.AUTHOR_NAME, authorName);
-      form.set(REVIEW_FORM_FIELD.BODY, body);
-      form.set(REVIEW_FORM_FIELD.PASSWORD, password);
-      if (!isEditing) form.set(REVIEW_FORM_FIELD.ENTRY_CODE, entryCode);
+      form.set(REVIEW_FORM_FIELD.AUTHOR_NAME, values.name);
+      form.set(REVIEW_FORM_FIELD.BODY, values.body);
+      form.set(REVIEW_FORM_FIELD.PASSWORD, values.password);
+      if (!isEditing) form.set(REVIEW_FORM_FIELD.ENTRY_CODE, values.code);
 
       // 남길 기존 사진은 id만 보내고, 새 사진은 줄여서 파일로 보낸다
       const newFiles: File[] = [];
@@ -222,9 +266,9 @@ export const ReviewForm = ({
           );
 
       if (!isEditing) {
-        saveForNextTime(STORAGE_KEY.ENTRY_CODE, entryCode.trim());
+        saveForNextTime(STORAGE_KEY.ENTRY_CODE, values.code.trim());
       }
-      saveForNextTime(STORAGE_KEY.AUTHOR_NAME, authorName.trim());
+      saveForNextTime(STORAGE_KEY.AUTHOR_NAME, values.name.trim());
       onSaved(saved);
     } catch (error) {
       // 작성에서 403은 입장 코드가 틀렸다는 뜻이다. 코드가 바뀐 것일 수 있으니 기억해 둔 값을 지운다
@@ -237,54 +281,73 @@ export const ReviewForm = ({
     }
   };
 
+  const fieldId = (field: Field) => `${formId}-${field}`;
+  const errorId = (field: Field) => `${formId}-${field}-error`;
+
+  // 글자 칸 하나에 필요한 id·값·변경 처리·오류 연결을 묶는다 (describedBy: 오류 말고 더 읽어 줄 설명)
+  const fieldProps = (field: Field, describedBy?: string) => ({
+    id: fieldId(field),
+    value: values[field],
+    onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+      const { value } = event.target;
+      setValues((current) => ({ ...current, [field]: value }));
+      setErrors((current) => ({ ...current, [field]: undefined }));
+    },
+    'aria-invalid': errors[field] ? true : undefined,
+    'aria-describedby':
+      [errors[field] && errorId(field), describedBy]
+        .filter(Boolean)
+        .join(' ') || undefined,
+  });
+
   const fieldClass =
-    'focus:border-accent-600 focus:ring-accent-600/20 w-full rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5 text-[15px] outline-none placeholder:text-[13px] placeholder:text-zinc-400 transition-colors focus:ring-2';
+    'focus:border-accent-600 focus:ring-accent-600/20 w-full rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5 text-[15px] outline-none placeholder:text-[13px] placeholder:text-zinc-400 transition-colors focus:ring-2 aria-invalid:border-red-500 aria-invalid:focus:ring-red-500/20';
   const labelClass = 'block pl-1 text-sm font-semibold text-zinc-800';
 
   return (
     <form
+      noValidate
       onSubmit={handleSubmit}
       aria-label={isEditing ? '리뷰 고치기' : '리뷰 쓰기'}
       className="space-y-4 rounded-xl border border-zinc-200 p-4"
     >
       <div className="space-y-1.5">
-        <label htmlFor={`${formId}-name`} className={labelClass}>
+        <label htmlFor={fieldId(FIELD.NAME)} className={labelClass}>
           이름
           <RequiredMark />
         </label>
         <input
-          id={`${formId}-name`}
+          {...fieldProps(FIELD.NAME)}
           required
           autoComplete="name"
           maxLength={REVIEW_LIMITS.AUTHOR_NAME_MAX_LENGTH}
-          value={authorName}
-          onChange={(event) => setAuthorName(event.target.value)}
           className={fieldClass}
         />
+        <FieldError id={errorId(FIELD.NAME)} message={errors.name} />
       </div>
 
       <div className="space-y-1.5">
-        <label htmlFor={`${formId}-body`} className={labelClass}>
+        <label htmlFor={fieldId(FIELD.BODY)} className={labelClass}>
           내용
           <RequiredMark />
         </label>
         <textarea
-          id={`${formId}-body`}
+          {...fieldProps(FIELD.BODY, `${formId}-body-count`)}
           required
           rows={4}
           maxLength={REVIEW_LIMITS.BODY_MAX_LENGTH}
-          value={body}
-          onChange={(event) => setBody(event.target.value)}
-          placeholder="뭘 먹었는지, 1만 원으로 어떻게 조합했는지 알려 주세요"
-          aria-describedby={`${formId}-body-count`}
+          placeholder="뭘 먹었는지, 1만 원 식권 어떻게 사용했는지 알려 주세요."
           className={`${fieldClass} resize-none`}
         />
-        <p
-          id={`${formId}-body-count`}
-          className="pr-1 text-right text-xs text-zinc-500 tabular-nums"
-        >
-          {body.length}/{REVIEW_LIMITS.BODY_MAX_LENGTH}
-        </p>
+        <div className="flex items-start justify-between gap-2">
+          <FieldError id={errorId(FIELD.BODY)} message={errors.body} />
+          <p
+            id={`${formId}-body-count`}
+            className="ml-auto pr-1 text-xs text-zinc-500 tabular-nums"
+          >
+            {values.body.length}/{REVIEW_LIMITS.BODY_MAX_LENGTH}
+          </p>
+        </div>
       </div>
 
       <div className="space-y-1.5">
@@ -367,39 +430,35 @@ export const ReviewForm = ({
       <div className={isEditing ? undefined : 'grid grid-cols-2 gap-3'}>
         {!isEditing && (
           <div className="space-y-1.5">
-            <label htmlFor={`${formId}-code`} className={labelClass}>
+            <label htmlFor={fieldId(FIELD.CODE)} className={labelClass}>
               입장 코드
               <RequiredMark />
             </label>
             <input
-              id={`${formId}-code`}
+              {...fieldProps(FIELD.CODE)}
               required
               autoComplete="off"
-              value={entryCode}
-              onChange={(event) => setEntryCode(event.target.value)}
               className={fieldClass}
             />
+            <FieldError id={errorId(FIELD.CODE)} message={errors.code} />
           </div>
         )}
         <div className="space-y-1.5">
-          <label htmlFor={`${formId}-password`} className={labelClass}>
+          <label htmlFor={fieldId(FIELD.PASSWORD)} className={labelClass}>
             비밀번호
             <RequiredMark />
           </label>
           <input
-            id={`${formId}-password`}
+            {...fieldProps(FIELD.PASSWORD, `${formId}-password-hint`)}
             type="password"
             required
             autoComplete="off"
             data-1p-ignore
             data-lpignore="true"
-            minLength={isEditing ? 1 : REVIEW_LIMITS.PASSWORD_MIN_LENGTH}
             maxLength={REVIEW_LIMITS.PASSWORD_MAX_LENGTH}
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            aria-describedby={`${formId}-password-hint`}
             className={fieldClass}
           />
+          <FieldError id={errorId(FIELD.PASSWORD)} message={errors.password} />
         </div>
       </div>
       <p

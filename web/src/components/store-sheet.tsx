@@ -4,6 +4,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type FocusEvent,
   type PointerEvent,
   type ReactNode,
   type RefObject,
@@ -151,6 +152,17 @@ export const StoreSheet = ({
     setDragHeight(null);
   };
 
+  // 시트 안의 글자 칸에 들어가면 펼친다. 접힌 시트는 키보드가 올라오면 보이는 곳이 거의 없다
+  const handleFocus = (event: FocusEvent<HTMLElement>) => {
+    const { target } = event;
+    if (
+      target instanceof HTMLTextAreaElement ||
+      (target instanceof HTMLInputElement && target.type !== 'file')
+    ) {
+      setSize(SHEET_SIZE.EXPANDED);
+    }
+  };
+
   // 끌지 않고 누르기만 하면(키보드 포함) 접기·펼치기를 바꾼다
   const handleHandleClick = () => {
     if (wasDraggedRef.current) {
@@ -164,6 +176,7 @@ export const StoreSheet = ({
     <section
       role="dialog"
       aria-labelledby={labelledBy}
+      onFocus={handleFocus}
       style={{ height }}
       className={`fixed inset-x-0 bottom-0 z-50 flex flex-col rounded-t-2xl bg-white shadow-[0_-8px_30px_rgba(0,0,0,0.12)] motion-safe:duration-250 motion-safe:ease-out ${
         dragHeight === null ? 'motion-safe:transition-[translate,height]' : ''
