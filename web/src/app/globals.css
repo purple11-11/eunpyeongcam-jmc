@@ -16,6 +16,7 @@
   --color-accent-800: #285f31;
 }
 
+/* 가장 좁은 휴대폰(320px)보다 좁아지면 줄바꿈으로 레이아웃이 깨져서, 그 아래는 가로 스크롤로 둔다 */
 body {
-  @apply bg-white text-zinc-900 antialiased;
+  @apply min-w-80 bg-white text-zinc-900 antialiased;
 }
