@@ -3,7 +3,6 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import {
   REVIEW_LIMITS,
-  type ApiErrorCode,
   type ApiErrorResponse,
   type Review,
 } from '@/lib/reviews';
@@ -14,18 +13,11 @@ import { REVIEW_PHOTO_TABLE, REVIEW_TABLE, getPhotoUrl } from './supabase';
 export const STORE_IDS = new Set(STORES.map((store) => store.id));
 
 // 실패 응답. 메시지는 화면에 그대로 보여 주는 문장이라 내부 정보(키 이름, DB 오류)를 넣지 않는다.
-export const errorResponse = (
-  status: number,
-  message: string,
-  code?: ApiErrorCode,
-) =>
-  Response.json(
-    (code ? { message, code } : { message }) satisfies ApiErrorResponse,
-    { status },
-  );
+export const errorResponse = (status: number, message: string) =>
+  Response.json({ message } satisfies ApiErrorResponse, { status });
 
-// 리뷰 하나에 비밀번호를 MAX_ATTEMPTS번 시도하면 MINUTES분 동안 수정·삭제를 막는다 (DB 함수 begin_password_attempt와 같은 값)
-export const PASSWORD_LOCK = { MAX_ATTEMPTS: 5, MINUTES: 15 } as const;
+// 비밀번호를 5번 시도하면 잠기는 시간. 횟수와 시간은 DB 함수 begin_password_attempt가 정하고, 이 값은 안내 문구용이다
+const PASSWORD_LOCK_MINUTES = 15;
 
 export const MESSAGE = {
   UNAVAILABLE: '지금은 리뷰 기능을 쓸 수 없어요. 잠시 뒤에 다시 시도해 주세요.',
@@ -38,8 +30,8 @@ export const MESSAGE = {
   INVALID_PHOTO: '사진을 읽을 수 없어요. 다른 사진으로 시도해 주세요.',
   PHOTO_REJECTED:
     '사진이 너무 크거나 사진 파일이 아니에요. 다른 사진으로 시도해 주세요.',
-  PASSWORD_LOCKED: `비밀번호를 여러 번 틀려서 ${PASSWORD_LOCK.MINUTES}분 동안 잠겼어요. 잠시 뒤에 다시 시도해 주세요.`,
-  // 저장은 끝났는데 저장된 리뷰를 다시 읽지 못했을 때. 다시 올리면 중복이 되니 새로고침을 안내한다
+  PASSWORD_LOCKED: `비밀번호를 여러 번 틀려서 ${PASSWORD_LOCK_MINUTES}분 동안 잠겼어요. 잠시 뒤에 다시 시도해 주세요.`,
+  // 저장은 끝났는데 저장된 리뷰를 다시 읽지 못했을 때
   SAVED_BUT_NOT_LOADED: '리뷰는 저장됐어요. 새로고침하면 보여요.',
   SERVER_ERROR: '잠시 문제가 생겼어요. 다시 시도해 주세요.',
 } as const;

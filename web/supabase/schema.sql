@@ -151,7 +151,7 @@ $$;
 -- 행을 잠그고(for update) 세서, 요청 여러 개가 동시에 와도 15분에 5번까지만 비밀번호를 확인하게 된다.
 -- 돌려주는 값: 'allowed'(확인해도 됨), 'last'(확인해도 되지만 이번이 5번째라 틀리면 잠김),
 --             'locked'(잠김), 'not_found'(없거나 숨긴 리뷰)
--- 값은 web/src/lib/server/review-api.ts의 PASSWORD_LOCK, PASSWORD_ATTEMPT와 같아야 한다.
+-- 값은 web/src/lib/server/review-api.ts의 PASSWORD_ATTEMPT(돌려주는 값), PASSWORD_LOCK_MINUTES(안내 문구)와 같아야 한다.
 create function public.begin_password_attempt(p_review_id uuid)
 returns text
 language plpgsql

@@ -59,11 +59,5 @@ export type ReviewResponse = { review: Review };
 // 응답이 끊겨 같은 요청을 다시 보내도 서버가 처음 만든 리뷰를 돌려줘서, 리뷰가 두 번 생기지 않는다
 export const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
 
-// 화면이 문장만으로는 구분할 수 없는 실패에 붙이는 코드
-export const API_ERROR_CODE = {
-  // 저장은 됐는데 저장된 리뷰를 다시 읽지 못함 → 폼을 닫고 목록을 다시 불러온다 (다시 올리면 중복)
-  SAVED_BUT_NOT_LOADED: 'saved-but-not-loaded',
-} as const;
-export type ApiErrorCode = (typeof API_ERROR_CODE)[keyof typeof API_ERROR_CODE];
 // 실패하면 화면에 그대로 보여 줄 문장을 내려 준다
-export type ApiErrorResponse = { message: string; code?: ApiErrorCode };
+export type ApiErrorResponse = { message: string };

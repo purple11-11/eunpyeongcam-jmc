@@ -1,7 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import {
-  API_ERROR_CODE,
   IDEMPOTENCY_KEY_HEADER,
   REVIEW_CURSOR_PARAM,
   REVIEW_FORM_FIELD,
@@ -141,22 +140,6 @@ const createReviewSchema = z.object({
 const createdReviewSchema = z.object({ id: z.uuid(), created: z.boolean() });
 const idempotencyKeySchema = z.uuid();
 
-// 같은 키로 이미 만든 리뷰가 있으면 그 리뷰를 돌려준다 (응답이 끊겨 다시 보낸 요청)
-const findReviewByIdempotencyKey = async (
-  supabase: SupabaseClient,
-  storeId: string,
-  key: string,
-) => {
-  const { data, error } = await supabase
-    .from(REVIEW_TABLE)
-    .select('id')
-    .eq('idempotency_key', key)
-    .eq('store_id', storeId)
-    .maybeSingle();
-  if (error) throw error;
-  return data ? z.object({ id: z.uuid() }).parse(data).id : null;
-};
-
 // 저장된 리뷰를 다시 읽어 응답한다. 저장은 됐으니 읽기만 실패하면 "저장됐어요"로 알린다
 const savedReviewResponse = async (
   supabase: SupabaseClient,
@@ -168,11 +151,7 @@ const savedReviewResponse = async (
     return Response.json({ review } satisfies ReviewResponse, { status });
   } catch (error) {
     logError('[reviews:create] saved but reload failed', error);
-    return errorResponse(
-      500,
-      MESSAGE.SAVED_BUT_NOT_LOADED,
-      API_ERROR_CODE.SAVED_BUT_NOT_LOADED,
-    );
+    return errorResponse(500, MESSAGE.SAVED_BUT_NOT_LOADED);
   }
 };
 
@@ -213,19 +192,6 @@ export async function POST(request: Request, { params }: Context) {
   );
   if (!idempotencyKey.success) {
     return errorResponse(400, MESSAGE.INVALID_INPUT);
-  }
-
-  // 이미 만든 요청이면 사진을 다시 처리하지 않고 바로 돌려준다
-  try {
-    const existingId = await findReviewByIdempotencyKey(
-      supabase,
-      storeId,
-      idempotencyKey.data,
-    );
-    if (existingId) return savedReviewResponse(supabase, existingId, 200);
-  } catch (error) {
-    logError('[reviews:create] idempotency lookup failed', error);
-    return errorResponse(500, MESSAGE.SERVER_ERROR);
   }
 
   const processed = await Promise.all(photos.files.map(processPhoto)).catch(
