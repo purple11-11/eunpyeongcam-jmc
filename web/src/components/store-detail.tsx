@@ -1,4 +1,5 @@
 import type { Store } from '@/lib/stores';
+import { StoreReviews } from './store-reviews';
 
 // 닫기 버튼 모양: 모바일 시트는 X, PC 패널은 "← 목록"
 export const CLOSE_STYLE = {
@@ -106,19 +107,12 @@ export const StoreDetail = ({
         </a>
       )}
 
-      <section aria-labelledby={`${titleId}-reviews`} className="mt-8">
-        <h3 id={`${titleId}-reviews`} className="text-base font-bold">
-          리뷰
-        </h3>
-        <div className="mt-3 rounded-xl bg-zinc-50 px-4 py-10 text-center">
-          <p className="text-sm font-medium text-zinc-700">
-            아직 리뷰가 없어요
-          </p>
-          <p className="mt-1 text-[13px] text-zinc-500">
-            곧 메뉴 조합과 사진을 남길 수 있어요.
-          </p>
-        </div>
-      </section>
+      {/* 매장이 바뀌면 key로 새로 만들어 이전 매장의 리뷰·작성 중인 내용을 비운다 */}
+      <StoreReviews
+        key={store.id}
+        storeId={store.id}
+        headingId={`${titleId}-reviews`}
+      />
     </div>
   );
 };
