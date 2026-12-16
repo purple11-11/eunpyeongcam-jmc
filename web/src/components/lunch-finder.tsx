@@ -6,6 +6,7 @@ import { CategoryChips, ALL, type CategoryFilter } from './category-chips';
 import { StoreList } from './store-list';
 import { StoreMap } from './store-map';
 import { SiteFooter } from './site-footer';
+import { ReportLink } from './report-link';
 
 type LunchFinderProps = {
   stores: Store[];
@@ -58,12 +59,18 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
     listScrollRef.current?.scrollTo({ top: 0 });
   };
 
-  // 지도에서 마커를 누르면 목록의 해당 매장이 보이도록 스크롤한다
+  // 지도에서 마커를 누르면 목록의 해당 매장이 목록 맨 위에 오도록 스크롤한다.
+  // scrollIntoView는 바깥 화면까지 같이 스크롤할 수 있어서 목록 영역만 직접 스크롤한다.
   const handleSelectFromMap = (id: string) => {
     setSelectedId(id);
-    document
-      .getElementById(`store-${id}`)
-      ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    const list = listScrollRef.current;
+    const card = document.getElementById(`store-${id}`);
+    if (!list || !card) return;
+    const top =
+      list.scrollTop +
+      card.getBoundingClientRect().top -
+      list.getBoundingClientRect().top;
+    list.scrollTo({ top, behavior: 'smooth' });
   };
 
   const map = (
@@ -79,10 +86,13 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
     <div className="h-svh lg:grid lg:grid-cols-[420px_1fr]">
       <div className="flex h-full min-h-0 flex-col lg:border-r lg:border-zinc-100">
         <header className="shrink-0 px-5 pt-5 pb-3">
-          <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight">
-            <span aria-hidden="true">🌱</span>
-            은평캠 점메추
-          </h1>
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight">
+              <span aria-hidden="true">🌱</span>
+              은평캠 점메추
+            </h1>
+            <ReportLink />
+          </div>
           <p className="mt-1 text-sm text-zinc-500">
             1만 원 식권 사용처 {stores.length}곳 · 학원에서 가까운 순
           </p>

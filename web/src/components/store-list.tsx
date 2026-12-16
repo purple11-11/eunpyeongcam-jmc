@@ -45,7 +45,7 @@ const StoreCard = ({ store, isSelected, onSelect }: StoreCardProps) => {
   return (
     <article
       id={`store-${store.id}`}
-      className={`relative scroll-my-2 px-5 py-4 transition-colors ${
+      className={`relative px-5 py-4 transition-colors ${
         isSelected ? 'bg-accent-50' : 'hover:bg-zinc-50'
       }`}
     >

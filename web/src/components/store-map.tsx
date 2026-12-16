@@ -98,7 +98,7 @@ const KakaoStoreMap = ({
                 tabIndex={-1}
                 aria-hidden="true"
                 onClick={() => onSelect(store.id)}
-                className="relative flex size-6 items-center justify-center"
+                className="relative flex size-6 cursor-pointer items-center justify-center"
               >
                 {isSelected && (
                   <span className="absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 rounded-md bg-white px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-zinc-900 shadow">
