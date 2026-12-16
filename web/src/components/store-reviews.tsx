@@ -4,11 +4,13 @@ import Image from 'next/image';
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { formatNumber, formatReviewDate } from '@/lib/format';
 import { ApiError, ENDPOINT, api, toErrorMessage } from '@/lib/api';
+import { releaseFocus } from '@/lib/focus';
 import {
   REVIEW_CURSOR_PARAM,
   type Review,
   type ReviewListResponse,
 } from '@/lib/reviews';
+import { ButtonLabel } from './button-label';
 import { ReviewForm } from './review-form';
 
 type StoreReviewsProps = {
@@ -193,9 +195,9 @@ export const StoreReviews = ({ storeId, headingId }: StoreReviewsProps) => {
               type="button"
               onClick={handleLoadMore}
               disabled={isLoadingMore}
-              className="w-full cursor-pointer rounded-lg border border-zinc-200 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 disabled:cursor-default disabled:opacity-60"
+              className="relative w-full cursor-pointer rounded-lg border border-zinc-200 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 disabled:cursor-default"
             >
-              {isLoadingMore ? '불러오는 중…' : '리뷰 더 보기'}
+              <ButtonLabel loading={isLoadingMore}>더 보기</ButtonLabel>
             </button>
             {loadMoreError && (
               <p role="alert" className="mt-2 text-sm text-red-600">
@@ -235,6 +237,7 @@ const ReviewItem = ({
   const handleDelete = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (isSubmitting) return;
+    releaseFocus();
     setIsSubmitting(true);
     setErrorMessage(null);
     try {
@@ -359,9 +362,9 @@ const ReviewItem = ({
             <button
               type="submit"
               disabled={isSubmitting}
-              className="shrink-0 cursor-pointer rounded-lg bg-zinc-900 px-3 text-sm font-semibold text-white disabled:opacity-60"
+              className="relative shrink-0 cursor-pointer rounded-lg bg-zinc-900 px-3 text-sm font-semibold text-white disabled:cursor-default"
             >
-              {isSubmitting ? '지우는 중…' : '삭제'}
+              <ButtonLabel loading={isSubmitting}>삭제</ButtonLabel>
             </button>
             <button
               type="button"

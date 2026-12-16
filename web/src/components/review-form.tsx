@@ -10,6 +10,8 @@ import {
   type FormEvent,
 } from 'react';
 import { ApiError, ENDPOINT, api, toErrorMessage } from '@/lib/api';
+import { releaseFocus } from '@/lib/focus';
+import { ButtonLabel } from './button-label';
 import { PhotoTooLargeError, resizePhoto } from '@/lib/resize-photo';
 import {
   IDEMPOTENCY_KEY_HEADER,
@@ -218,6 +220,7 @@ export const ReviewForm = ({
       return;
     }
 
+    releaseFocus();
     setIsSubmitting(true);
     setErrorMessage(null);
 
@@ -487,13 +490,11 @@ export const ReviewForm = ({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="bg-accent-700 hover:bg-accent-800 flex-[2] cursor-pointer rounded-lg py-3 text-sm font-semibold text-white transition-colors disabled:cursor-default disabled:opacity-60"
+          className="bg-accent-700 hover:bg-accent-800 relative flex-2 cursor-pointer rounded-lg py-3 text-sm font-semibold text-white transition-colors disabled:cursor-default"
         >
-          {isSubmitting
-            ? '저장하는 중…'
-            : isEditing
-              ? '고친 내용 저장'
-              : '리뷰 올리기'}
+          <ButtonLabel loading={isSubmitting}>
+            {isEditing ? '저장' : '등록'}
+          </ButtonLabel>
         </button>
       </div>
     </form>
