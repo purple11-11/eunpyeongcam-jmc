@@ -13,7 +13,8 @@ import {
   errorResponse,
   fetchPublicReview,
   logError,
-  photoFilesSchema,
+  ownershipErrorResponse,
+  readPhotoFiles,
   readText,
   readTexts,
   toPhotoParams,
@@ -33,17 +34,11 @@ const passwordInputSchema = z
   .min(1)
   .max(REVIEW_LIMITS.PASSWORD_MAX_LENGTH);
 
-const ownershipError = (status: 'not-found' | 'wrong-password') =>
-  status === OWNERSHIP.NOT_FOUND
-    ? errorResponse(404, MESSAGE.REVIEW_NOT_FOUND)
-    : errorResponse(403, MESSAGE.WRONG_PASSWORD);
-
 const updateReviewSchema = z.object({
   password: passwordInputSchema,
   authorName: authorNameSchema,
   body: bodySchema,
   keepPhotoIds: z.array(z.uuid()),
-  photos: photoFilesSchema,
 });
 
 // PATCH /api/reviews/:reviewId (multipart/form-data) → 비밀번호가 맞으면 내용과 사진을 고친다
@@ -65,16 +60,17 @@ export async function PATCH(request: Request, { params }: Context) {
     authorName: readText(form, REVIEW_FORM_FIELD.AUTHOR_NAME),
     body: readText(form, REVIEW_FORM_FIELD.BODY),
     keepPhotoIds: readTexts(form, REVIEW_FORM_FIELD.KEEP_PHOTO_IDS),
-    photos: form.getAll(REVIEW_FORM_FIELD.PHOTOS),
   });
   if (!parsed.success) return errorResponse(400, MESSAGE.INVALID_INPUT);
   const input = parsed.data;
+  const photos = readPhotoFiles(form, REVIEW_FORM_FIELD.PHOTOS);
+  if ('error' in photos) return errorResponse(400, photos.error);
 
   let uploadedPaths: string[] = [];
   try {
     const ownership = await checkOwnership(supabase, reviewId, input.password);
     if (ownership.status !== OWNERSHIP.OK) {
-      return ownershipError(ownership.status);
+      return ownershipErrorResponse(ownership.status);
     }
     const { storeId, photos: currentPhotos } = ownership.review;
 
@@ -85,11 +81,11 @@ export async function PATCH(request: Request, { params }: Context) {
     if (keptPhotos.some((photo) => photo === undefined)) {
       return errorResponse(400, MESSAGE.INVALID_INPUT);
     }
-    if (keptPhotos.length + input.photos.length > REVIEW_LIMITS.PHOTOS_MAX) {
+    if (keptPhotos.length + photos.files.length > REVIEW_LIMITS.PHOTOS_MAX) {
       return errorResponse(400, MESSAGE.TOO_MANY_PHOTOS);
     }
 
-    const processed = await Promise.all(input.photos.map(processPhoto)).catch(
+    const processed = await Promise.all(photos.files.map(processPhoto)).catch(
       () => null,
     );
     if (!processed) return errorResponse(400, MESSAGE.INVALID_PHOTO);
@@ -107,6 +103,8 @@ export async function PATCH(request: Request, { params }: Context) {
       ]),
     });
     if (error) throw error;
+    // 여기부터는 새 사진이 리뷰에 붙었다. 아래에서 실패해도 새 사진 파일을 지우면 안 된다
+    uploadedPaths = [];
 
     // DB에서 빠진 기존 사진 파일은 저장소에서도 지운다
     const keptIds = new Set(input.keepPhotoIds);
@@ -117,8 +115,13 @@ export async function PATCH(request: Request, { params }: Context) {
         .map((photo) => photo.path),
     );
 
-    const review = await fetchPublicReview(supabase, reviewId);
-    return Response.json({ review } satisfies ReviewResponse);
+    try {
+      const review = await fetchPublicReview(supabase, reviewId);
+      return Response.json({ review } satisfies ReviewResponse);
+    } catch (error) {
+      logError('[reviews:update] saved but reload failed', error);
+      return errorResponse(500, MESSAGE.SAVED_BUT_NOT_LOADED);
+    }
   } catch (error) {
     logError('[reviews:update]', error);
     await removePhotoFiles(supabase, uploadedPaths);
@@ -150,7 +153,7 @@ export async function DELETE(request: Request, { params }: Context) {
       parsed.data.password,
     );
     if (ownership.status !== OWNERSHIP.OK) {
-      return ownershipError(ownership.status);
+      return ownershipErrorResponse(ownership.status);
     }
 
     // 사진 행은 외래 키(on delete cascade)로 같이 지워진다

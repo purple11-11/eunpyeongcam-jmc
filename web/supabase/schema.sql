@@ -16,6 +16,9 @@ create table public.reviews (
   body text not null check (char_length(body) between 1 and 500),
   -- 수정·삭제 비밀번호 해시 (scrypt, 원문은 저장하지 않는다)
   password_hash text not null,
+  -- 비밀번호를 연달아 틀린 횟수와, 너무 많이 틀려서 잠긴 시각 (그 전까지 수정·삭제를 막는다)
+  password_failures smallint not null default 0,
+  password_locked_until timestamptz,
   created_at timestamptz not null default now(),
   -- 작성자가 수정한 시각. 수정한 적 없으면 null ("수정됨" 표시용)
   edited_at timestamptz,
@@ -130,6 +133,29 @@ begin
 end;
 $$;
 
+-- 비밀번호를 틀렸을 때 횟수를 하나 올리고, 5번째면 15분 동안 잠근 뒤 횟수를 0으로 되돌린다.
+-- 여러 요청이 동시에 와도 횟수가 빠지지 않게 한 문장(update)으로 처리한다. 잠갔으면 true를 돌려준다.
+-- 값은 web/src/lib/server/review-api.ts의 PASSWORD_LOCK과 같아야 한다.
+create function public.record_password_failure(p_review_id uuid)
+returns boolean
+language sql
+security invoker
+set search_path = ''
+as $$
+  update public.reviews
+  set
+    password_failures = case
+      when password_failures + 1 >= 5 then 0
+      else password_failures + 1
+    end,
+    password_locked_until = case
+      when password_failures + 1 >= 5 then now() + interval '15 minutes'
+      else password_locked_until
+    end
+  where id = p_review_id
+  returning password_locked_until is not null and password_locked_until > now();
+$$;
+
 -- 새 함수는 기본으로 모두(PUBLIC)가 실행할 수 있어서 회수하고 서버 역할에만 준다
 revoke execute on function public.create_review (text, text, text, text, jsonb)
   from public, anon, authenticated;
@@ -138,6 +164,10 @@ revoke execute on function public.update_review (uuid, text, text, jsonb)
 grant execute on function public.create_review (text, text, text, text, jsonb)
   to service_role;
 grant execute on function public.update_review (uuid, text, text, jsonb)
+  to service_role;
+revoke execute on function public.record_password_failure (uuid)
+  from public, anon, authenticated;
+grant execute on function public.record_password_failure (uuid)
   to service_role;
 
 -- 사진 저장소 -----------------------------------------------------------

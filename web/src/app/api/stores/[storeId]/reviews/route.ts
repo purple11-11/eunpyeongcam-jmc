@@ -16,7 +16,7 @@ import {
   fetchPublicReview,
   logError,
   passwordSchema,
-  photoFilesSchema,
+  readPhotoFiles,
   readText,
   reviewRowSchema,
   toPhotoParams,
@@ -133,7 +133,6 @@ const createReviewSchema = z.object({
   authorName: authorNameSchema,
   body: bodySchema,
   password: passwordSchema,
-  photos: photoFilesSchema,
 });
 
 // POST /api/stores/:storeId/reviews (multipart/form-data) → 리뷰 작성
@@ -155,17 +154,19 @@ export async function POST(request: Request, { params }: Context) {
     authorName: readText(form, REVIEW_FORM_FIELD.AUTHOR_NAME),
     body: readText(form, REVIEW_FORM_FIELD.BODY),
     password: readText(form, REVIEW_FORM_FIELD.PASSWORD),
-    photos: form.getAll(REVIEW_FORM_FIELD.PHOTOS),
   });
   if (!parsed.success) return errorResponse(400, MESSAGE.INVALID_INPUT);
   const input = parsed.data;
+  const photos = readPhotoFiles(form, REVIEW_FORM_FIELD.PHOTOS);
+  if ('error' in photos) return errorResponse(400, photos.error);
 
   // 입장 코드는 사진 처리보다 먼저 확인한다 (틀리면 아무것도 저장하지 않는다)
-  if (!isSameSecret(input.entryCode, entryCode)) {
+  // 환경 변수에 붙여 넣다가 생긴 앞뒤 공백 때문에 맞는 코드가 거절되지 않게 양쪽 다 다듬는다
+  if (!isSameSecret(input.entryCode, entryCode.trim())) {
     return errorResponse(403, MESSAGE.WRONG_ENTRY_CODE);
   }
 
-  const processed = await Promise.all(input.photos.map(processPhoto)).catch(
+  const processed = await Promise.all(photos.files.map(processPhoto)).catch(
     () => null,
   );
   if (!processed) return errorResponse(400, MESSAGE.INVALID_PHOTO);
@@ -185,12 +186,21 @@ export async function POST(request: Request, { params }: Context) {
       p_photos: toPhotoParams(uploaded),
     });
     if (error) throw error;
+    // 여기부터는 리뷰가 사진과 함께 저장됐다. 아래에서 실패해도 사진 파일을 지우면 안 된다
+    uploadedPaths = [];
 
-    const review = await fetchPublicReview(
-      supabase,
-      z.string().parse(reviewId),
-    );
-    return Response.json({ review } satisfies ReviewResponse, { status: 201 });
+    try {
+      const review = await fetchPublicReview(
+        supabase,
+        z.string().parse(reviewId),
+      );
+      return Response.json({ review } satisfies ReviewResponse, {
+        status: 201,
+      });
+    } catch (error) {
+      logError('[reviews:create] saved but reload failed', error);
+      return errorResponse(500, MESSAGE.SAVED_BUT_NOT_LOADED);
+    }
   } catch (error) {
     logError('[reviews:create]', error);
     await removePhotoFiles(supabase, uploadedPaths);
