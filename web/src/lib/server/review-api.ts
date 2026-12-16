@@ -83,10 +83,17 @@ export const readTexts = (form: FormData, name: string) =>
 const photoRowSchema = z.object({
   id: z.string(),
   path: z.string(),
-  position: z.number().int(),
+  // 지운 사진은 순서가 없다 (null)
+  position: z.number().int().nullable(),
   width: z.number().int(),
   height: z.number().int(),
+  deleted_at: z.string().nullable(),
 });
+
+// 리뷰를 고치다 뺀 사진은 지운 시각만 남아 있다. 화면과 수정 계산에서는 빼고 본다
+const activePhotos = <T extends { deleted_at: string | null }>(
+  photos: T[] | null,
+) => (photos ?? []).filter((photo) => photo.deleted_at === null);
 
 export const reviewRowSchema = z.object({
   id: z.string(),
@@ -99,14 +106,14 @@ export const reviewRowSchema = z.object({
 type ReviewRow = z.infer<typeof reviewRowSchema>;
 
 // 화면에 내려 줄 열. 사진은 외래 키로 연결된 review_photos를 같이 가져온다.
-export const REVIEW_PUBLIC_COLUMNS = `id, author_name, body, created_at, edited_at, ${REVIEW_PHOTO_TABLE} (id, path, position, width, height)`;
+export const REVIEW_PUBLIC_COLUMNS = `id, author_name, body, created_at, edited_at, ${REVIEW_PHOTO_TABLE} (id, path, position, width, height, deleted_at)`;
 
 export const toReview = (supabase: SupabaseClient, row: ReviewRow): Review => ({
   id: row.id,
   authorName: row.author_name,
   body: row.body,
-  photos: [...(row.review_photos ?? [])]
-    .sort((a, b) => a.position - b.position)
+  photos: activePhotos(row.review_photos)
+    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
     .map((photo) => ({
       id: photo.id,
       url: getPhotoUrl(supabase, photo.path),
@@ -125,6 +132,8 @@ export const fetchPublicReview = async (
     .from(REVIEW_TABLE)
     .select(REVIEW_PUBLIC_COLUMNS)
     .eq('id', reviewId)
+    .is('hidden_at', null)
+    .is('deleted_at', null)
     .single();
   if (error) throw error;
   return toReview(supabase, reviewRowSchema.parse(data));
@@ -135,7 +144,13 @@ const ownedReviewSchema = z.object({
   password_hash: z.string(),
   review_photos: z
     .array(
-      photoRowSchema.pick({ id: true, path: true, width: true, height: true }),
+      photoRowSchema.pick({
+        id: true,
+        path: true,
+        width: true,
+        height: true,
+        deleted_at: true,
+      }),
     )
     .nullable(),
 });
@@ -180,7 +195,7 @@ const passwordAttemptSchema = z.enum([
   PASSWORD_ATTEMPT.NOT_FOUND,
 ]);
 
-// 수정·삭제 전에 비밀번호를 확인한다. 숨겨진 리뷰는 없는 리뷰로 본다.
+// 수정·삭제 전에 비밀번호를 확인한다. 숨기거나 지운 리뷰는 없는 리뷰로 본다.
 // 비밀번호를 계속 넣어 보는 것을 막으려고, 확인하기 "전에" DB에서 시도 한 번을 센다.
 // (확인 뒤에 세면 동시에 보낸 요청들이 모두 잠금 검사를 통과해 버린다)
 export const checkOwnership = async (
@@ -205,10 +220,11 @@ export const checkOwnership = async (
   const { data, error } = await supabase
     .from(REVIEW_TABLE)
     .select(
-      `store_id, password_hash, ${REVIEW_PHOTO_TABLE} (id, path, width, height)`,
+      `store_id, password_hash, ${REVIEW_PHOTO_TABLE} (id, path, width, height, deleted_at)`,
     )
     .eq('id', reviewId)
     .is('hidden_at', null)
+    .is('deleted_at', null)
     .maybeSingle();
   if (error) throw error;
   if (!data) return { status: OWNERSHIP.NOT_FOUND };
@@ -233,7 +249,12 @@ export const checkOwnership = async (
 
   return {
     status: OWNERSHIP.OK,
-    review: { storeId: row.store_id, photos: row.review_photos ?? [] },
+    review: {
+      storeId: row.store_id,
+      photos: activePhotos(row.review_photos).map(
+        ({ id, path, width, height }) => ({ id, path, width, height }),
+      ),
+    },
   };
 };
 

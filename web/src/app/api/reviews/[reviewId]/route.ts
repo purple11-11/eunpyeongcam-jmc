@@ -106,14 +106,7 @@ export async function PATCH(request: Request, { params }: Context) {
     // 여기부터는 새 사진이 리뷰에 붙었다. 아래에서 실패해도 새 사진 파일을 지우면 안 된다
     uploadedPaths = [];
 
-    // DB에서 빠진 기존 사진 파일은 저장소에서도 지운다
-    const keptIds = new Set(input.keepPhotoIds);
-    await removePhotoFiles(
-      supabase,
-      currentPhotos
-        .filter((photo) => !keptIds.has(photo.id))
-        .map((photo) => photo.path),
-    );
+    // 뺀 사진은 DB 함수가 지운 시각만 남긴다. 파일도 그대로 둔다 (소프트 딜리트)
 
     try {
       const review = await fetchPublicReview(supabase, reviewId);
@@ -131,7 +124,7 @@ export async function PATCH(request: Request, { params }: Context) {
 
 const deleteRequestSchema = z.object({ password: passwordInputSchema });
 
-// DELETE /api/reviews/:reviewId  body: { password } → 비밀번호가 맞으면 리뷰와 사진을 지운다
+// DELETE /api/reviews/:reviewId  body: { password } → 비밀번호가 맞으면 리뷰를 지운 것으로 표시한다 (소프트 딜리트)
 export async function DELETE(request: Request, { params }: Context) {
   const { reviewId } = await params;
   if (!z.uuid().safeParse(reviewId).success) {
@@ -156,18 +149,12 @@ export async function DELETE(request: Request, { params }: Context) {
       return ownershipErrorResponse(ownership.status);
     }
 
-    // 사진 행은 외래 키(on delete cascade)로 같이 지워진다
+    // 소프트 딜리트: 지운 시각만 남기고 행과 사진은 그대로 둔다 (실수로 지운 리뷰를 되살릴 수 있게)
     const { error } = await supabase
       .from(REVIEW_TABLE)
-      .delete()
+      .update({ deleted_at: new Date().toISOString() })
       .eq('id', reviewId);
     if (error) throw error;
-
-    // 리뷰는 이미 지워졌으니, 파일 삭제가 실패해도 성공으로 응답한다
-    await removePhotoFiles(
-      supabase,
-      ownership.review.photos.map((photo) => photo.path),
-    );
     return new Response(null, { status: 204 });
   } catch (error) {
     logError('[reviews:delete]', error);

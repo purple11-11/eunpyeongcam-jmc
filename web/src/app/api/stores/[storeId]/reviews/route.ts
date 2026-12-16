@@ -78,7 +78,8 @@ export async function GET(request: Request, { params }: Context) {
     .from(REVIEW_TABLE)
     .select(REVIEW_PUBLIC_COLUMNS)
     .eq('store_id', storeId)
-    .is('hidden_at', null);
+    .is('hidden_at', null)
+    .is('deleted_at', null);
   if (cursor) {
     // 마지막 리뷰보다 오래된 것: 작성 시각이 이전이거나, 같으면 id가 더 작은 것
     query = query.or(
@@ -98,7 +99,8 @@ export async function GET(request: Request, { params }: Context) {
         .from(REVIEW_TABLE)
         .select('id', { count: 'exact', head: true })
         .eq('store_id', storeId)
-        .is('hidden_at', null);
+        .is('hidden_at', null)
+        .is('deleted_at', null);
 
   const [page, count] = await Promise.all([pageQuery, countQuery]);
   if (page.error || count?.error) {

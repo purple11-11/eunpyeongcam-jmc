@@ -24,29 +24,39 @@ create table public.reviews (
   edited_at timestamptz,
   -- 관리자가 숨긴 시각. null이면 공개 (대시보드 Table Editor에서 now()로 채우면 숨겨진다)
   hidden_at timestamptz,
+  -- 작성자가 지운 시각 (소프트 딜리트). null이 아니면 어디에도 보이지 않고, 수정·삭제도 안 된다.
+  -- 사진 행과 파일은 남겨 둔다. 되살리려면 Table Editor에서 null로 비운다
+  deleted_at timestamptz,
   -- 작성 요청마다 브라우저가 만든 id (Idempotency-Key). 응답이 끊겨 다시 보내도 리뷰가 두 번 생기지 않게 한다
   idempotency_key uuid unique
 );
 
--- 매장별 공개 리뷰 최신순 조회용 (숨긴 리뷰는 인덱스에 넣지 않는다)
+-- 매장별 공개 리뷰 최신순 조회용 (숨기거나 지운 리뷰는 인덱스에 넣지 않는다)
 create index reviews_store_id_created_at_idx
   on public.reviews (store_id, created_at desc)
-  where hidden_at is null;
+  where hidden_at is null and deleted_at is null;
 
 -- 리뷰 사진 (리뷰 1개에 최대 3장, 개수 제한은 API에서 확인한다) ---------
 
 create table public.review_photos (
   id uuid primary key default gen_random_uuid(),
-  -- 리뷰를 지우면 사진 행도 같이 지워진다 (저장소 파일은 API가 지운다)
+  -- 서비스에서는 리뷰를 실제로 지우지 않는다 (소프트 딜리트). 관리자가 리뷰 행을 직접 지우면 사진 행도 같이 지워진다
   review_id uuid not null references public.reviews (id) on delete cascade,
   -- 사진 저장소(review-photos) 안의 경로
   path text not null unique,
-  -- 0부터 시작하는 보여 주는 순서
-  position smallint not null check (position between 0 and 2),
+  -- 0부터 시작하는 보여 주는 순서. 지운 사진은 순서가 없다 (null)
+  position smallint check (position between 0 and 2),
   width integer not null check (width > 0),
   height integer not null check (height > 0),
   created_at timestamptz not null default now(),
-  unique (review_id, position)
+  -- 작성자가 리뷰를 고치다 뺀 시각 (소프트 딜리트). 행과 파일은 남겨 둔다
+  deleted_at timestamptz,
+  -- 보이는 사진은 순서가 있고, 지운 사진은 순서가 없다
+  constraint review_photos_position_when_active
+    check ((deleted_at is null) = (position is not null)),
+  -- 순서를 바꿀 때 잠깐 겹칠 수 있어서, 확인은 저장(커밋) 때 한다
+  constraint review_photos_review_id_position_key
+    unique (review_id, position) deferrable initially deferred
 );
 
 create index review_photos_review_id_idx on public.review_photos (review_id);
@@ -111,7 +121,7 @@ begin
 end;
 $$;
 
--- 이름·내용을 바꾸고 사진 목록을 통째로 새 목록으로 바꾼다 (남길 사진 + 새 사진)
+-- 이름·내용을 바꾸고 사진 목록을 새 목록(남길 사진 + 새 사진)으로 맞춘다. 뺀 사진은 지우지 않고 지운 시각만 남긴다
 create function public.update_review(
   p_review_id uuid,
   p_author_name text,
@@ -132,18 +142,36 @@ begin
     raise exception 'review % not found', p_review_id;
   end if;
 
-  -- 순서(position)가 바뀔 수 있어서 지우고 다시 넣는다. 남긴 사진은 원래 id를 그대로 쓴다
-  delete from public.review_photos where review_id = p_review_id;
+  -- 새 목록에 없는 사진은 지운 시각만 남긴다 (소프트 딜리트)
+  update public.review_photos
+  set deleted_at = now(), position = null
+  where review_id = p_review_id
+    and deleted_at is null
+    and id not in (
+      select (photo ->> 'id')::uuid
+      from jsonb_array_elements(p_photos) as t (photo)
+      where photo ? 'id'
+    );
 
-  insert into public.review_photos (id, review_id, path, position, width, height)
+  -- 남긴 사진은 새 순서로 옮긴다
+  update public.review_photos as rp
+  set position = (t.idx - 1)::smallint
+  from jsonb_array_elements(p_photos) with ordinality as t (photo, idx)
+  where t.photo ? 'id'
+    and rp.id = (t.photo ->> 'id')::uuid
+    and rp.review_id = p_review_id
+    and rp.deleted_at is null;
+
+  -- 새 사진은 새로 넣는다
+  insert into public.review_photos (review_id, path, position, width, height)
   select
-    coalesce((photo ->> 'id')::uuid, gen_random_uuid()),
     p_review_id,
-    photo ->> 'path',
-    (idx - 1)::smallint,
-    (photo ->> 'width')::integer,
-    (photo ->> 'height')::integer
-  from jsonb_array_elements(p_photos) with ordinality as t (photo, idx);
+    t.photo ->> 'path',
+    (t.idx - 1)::smallint,
+    (t.photo ->> 'width')::integer,
+    (t.photo ->> 'height')::integer
+  from jsonb_array_elements(p_photos) with ordinality as t (photo, idx)
+  where not (t.photo ? 'id');
 end;
 $$;
 
@@ -165,7 +193,7 @@ begin
   select password_failures, password_locked_until
   into v_failures, v_locked_until
   from public.reviews
-  where id = p_review_id and hidden_at is null
+  where id = p_review_id and hidden_at is null and deleted_at is null
   for update;
 
   if not found then
