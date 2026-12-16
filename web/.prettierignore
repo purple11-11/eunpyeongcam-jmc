@@ -1,0 +1,2 @@
+# 패키지 매니저가 관리하는 파일은 Prettier로 바꾸지 않는다
+pnpm-lock.yaml
