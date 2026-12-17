@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { ENDPOINT, api } from '@/lib/api';
 import type { ReviewCountsResponse } from '@/lib/reviews';
-import { buildSearchIndex, searchStores } from '@/lib/search';
+import { buildSearchIndex, hasSearchKeyword, searchStores } from '@/lib/search';
 import { CATEGORY_ORDER, type Category, type Store } from '@/lib/stores';
 import { CategoryChips, ALL, type CategoryFilter } from './category-chips';
 import { StoreList } from './store-list';
@@ -95,20 +95,23 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
   // 검색창은 입력 즉시 바뀌고, 목록·지도는 늦춘 검색어로 그린다.
   // 지도 점(68개)을 다시 그리는 게 무거워서, 빠르게 치는 동안엔 React가 중간 글자의 그리기를 건너뛰고 마지막 글자로만 그린다.
   // 디바운스와 달리 정해진 지연이 없어서 기기가 빠르면 바로 반영된다.
+  // 카테고리도 같이 늦춰서, 목록이 늘 같은 검색어·카테고리 짝으로 그려지게 한다 (칩 선택 표시는 바로 바뀜)
   const deferredQuery = useDeferredValue(query);
+  const deferredCategory = useDeferredValue(category);
   const searchIndex = useMemo(() => buildSearchIndex(stores), [stores]);
   const matchedStores = useMemo(
     () => searchStores(stores, searchIndex, deferredQuery),
     [stores, searchIndex, deferredQuery],
   );
   const trimmedQuery = deferredQuery.trim();
-  const hasQuery = trimmedQuery !== '';
+  // 공백이나 기호만 쳤으면 검색하지 않은 것으로 본다 (거를 글자가 없어서)
+  const hasQuery = hasSearchKeyword(deferredQuery);
   const visibleStores = useMemo(
     () =>
-      category === ALL
+      deferredCategory === ALL
         ? matchedStores
-        : matchedStores.filter((store) => store.category === category),
-    [matchedStores, category],
+        : matchedStores.filter((store) => store.category === deferredCategory),
+    [matchedStores, deferredCategory],
   );
   const selectedStore =
     visibleStores.find((store) => store.id === selectedId) ?? null;
@@ -162,7 +165,7 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
   const handleQueryChange = (next: string) => {
     // 검색은 늘 전체에서 시작한다. 고른 카테고리에 결과가 없으면 0곳 칩만 남아 어색해서다.
     // 검색한 뒤에 칩을 누르면 그 안에서 다시 좁힐 수 있다
-    if (query.trim() === '' && next.trim() !== '') setCategory(ALL);
+    if (!hasSearchKeyword(query) && hasSearchKeyword(next)) setCategory(ALL);
     setQuery(next);
     setSelectedId(null);
     listScrollRef.current?.scrollTo({ top: 0 });
@@ -178,7 +181,7 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
         // 검색 결과는 있는데 고른 카테고리에 없을 때
         <>
           <p>
-            {category}에는 ‘{trimmedQuery}’에 맞는 매장이 없어요.
+            {deferredCategory}에는 ‘{trimmedQuery}’에 맞는 매장이 없어요.
           </p>
           <button
             type="button"
@@ -197,7 +200,13 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
           <ReportLink />
         </>
       ),
-    [hasQuery, matchedCount, category, trimmedQuery, handleCategoryChange],
+    [
+      hasQuery,
+      matchedCount,
+      deferredCategory,
+      trimmedQuery,
+      handleCategoryChange,
+    ],
   );
 
   // 지도에서 마커를 누르면 목록의 해당 매장이 목록 맨 위에 오도록 스크롤한다.

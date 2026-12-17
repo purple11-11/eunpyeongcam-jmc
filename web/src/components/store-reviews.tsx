@@ -57,9 +57,7 @@ export const StoreReviews = ({
         );
         const firstReviews = list?.reviews ?? [];
         setReviews(firstReviews);
-        const firstTotal = list?.total ?? firstReviews.length;
-        setTotal(firstTotal);
-        onTotalChange(storeId, firstTotal);
+        setTotal(list?.total ?? firstReviews.length);
         setNextCursor(list?.nextCursor ?? null);
         setStatus(LOAD_STATUS.READY);
       } catch (error) {
@@ -70,7 +68,13 @@ export const StoreReviews = ({
     };
     load();
     return () => controller.abort();
-  }, [storeId, reloadCount, onTotalChange]);
+  }, [storeId, reloadCount]);
+
+  // 전체 리뷰 수가 정해지거나 바뀌면 목록 카드에도 알려 준다.
+  // 쓰기·지우기는 요청이 끝난 뒤에 불려서, 그때의 최신 값으로 세도록 setTotal은 함수형으로 쓰고 여기서 한 번에 알린다
+  useEffect(() => {
+    if (status === LOAD_STATUS.READY) onTotalChange(storeId, total);
+  }, [status, storeId, total, onTotalChange]);
 
   const handleRetry = () => {
     setStatus(LOAD_STATUS.LOADING);
@@ -104,8 +108,7 @@ export const StoreReviews = ({
 
   const handleCreated = (review: Review) => {
     setReviews((current) => [review, ...current]);
-    setTotal(total + 1);
-    onTotalChange(storeId, total + 1);
+    setTotal((count) => count + 1);
     setIsWriting(false);
   };
 
@@ -116,9 +119,7 @@ export const StoreReviews = ({
 
   const handleDeleted = (id: string) => {
     setReviews((current) => current.filter((review) => review.id !== id));
-    const nextTotal = Math.max(0, total - 1);
-    setTotal(nextTotal);
-    onTotalChange(storeId, nextTotal);
+    setTotal((count) => Math.max(0, count - 1));
   };
 
   return (
