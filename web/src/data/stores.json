@@ -426,7 +426,7 @@
     "category": "한식",
     "categoryDetail": "음식점 > 한식 > 죽",
     "roadAddress": "서울 은평구 은평로18길 10",
-    "addressDetail": "101층 101호",
+    "addressDetail": "1층 101호",
     "lat": 37.6004916531813,
     "lng": 126.931433374871,
     "distance": 334,
@@ -1002,6 +1002,21 @@
     "distance": 578,
     "walkMinutes": 12,
     "placeUrl": "https://place.map.kakao.com/15249130",
+    "recommendedMenu": null
+  },
+  {
+    "id": "1621535793",
+    "name": "팔도곳간",
+    "kakaoName": "팔도곳간",
+    "category": "한식",
+    "categoryDetail": "음식점 > 한식",
+    "roadAddress": "서울 은평구 은평로 187-3",
+    "addressDetail": "1층",
+    "lat": 37.6019739179578,
+    "lng": 126.928622436317,
+    "distance": 584,
+    "walkMinutes": 12,
+    "placeUrl": "https://place.map.kakao.com/1621535793",
     "recommendedMenu": null
   }
 ]
