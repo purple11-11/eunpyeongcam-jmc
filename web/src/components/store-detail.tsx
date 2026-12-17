@@ -13,6 +13,7 @@ type StoreDetailProps = {
   titleId: string;
   closeStyle: CloseStyle;
   onClose: () => void;
+  onReviewTotalChange: (storeId: string, total: number) => void;
 };
 
 // 매장 상세 내용. PC 왼쪽 패널과 모바일 바텀 시트가 같이 쓴다.
@@ -21,6 +22,7 @@ export const StoreDetail = ({
   titleId,
   closeStyle,
   onClose,
+  onReviewTotalChange,
 }: StoreDetailProps) => {
   const address = store.addressDetail
     ? `${store.roadAddress}, ${store.addressDetail}`
@@ -112,6 +114,7 @@ export const StoreDetail = ({
         key={store.id}
         storeId={store.id}
         headingId={`${titleId}-reviews`}
+        onTotalChange={onReviewTotalChange}
       />
     </div>
   );

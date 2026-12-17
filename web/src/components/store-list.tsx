@@ -1,12 +1,20 @@
+import { formatNumber } from '@/lib/format';
 import type { Store } from '@/lib/stores';
 
 type StoreListProps = {
   stores: Store[];
+  // 매장 id → 리뷰 수. 아직 못 불러왔거나 리뷰가 없는 매장은 빠져 있다
+  reviewCounts: Record<string, number>;
   selectedId: string | null;
   onSelect: (id: string) => void;
 };
 
-export const StoreList = ({ stores, selectedId, onSelect }: StoreListProps) => {
+export const StoreList = ({
+  stores,
+  reviewCounts,
+  selectedId,
+  onSelect,
+}: StoreListProps) => {
   if (stores.length === 0) {
     return (
       <p className="px-5 py-12 text-center text-sm text-zinc-500">
@@ -21,6 +29,7 @@ export const StoreList = ({ stores, selectedId, onSelect }: StoreListProps) => {
         <li key={store.id}>
           <StoreCard
             store={store}
+            reviewCount={reviewCounts[store.id] ?? 0}
             isSelected={store.id === selectedId}
             onSelect={onSelect}
           />
@@ -32,11 +41,17 @@ export const StoreList = ({ stores, selectedId, onSelect }: StoreListProps) => {
 
 type StoreCardProps = {
   store: Store;
+  reviewCount: number;
   isSelected: boolean;
   onSelect: (id: string) => void;
 };
 
-const StoreCard = ({ store, isSelected, onSelect }: StoreCardProps) => {
+const StoreCard = ({
+  store,
+  reviewCount,
+  isSelected,
+  onSelect,
+}: StoreCardProps) => {
   const address = store.addressDetail
     ? `${store.roadAddress}, ${store.addressDetail}`
     : store.roadAddress;
@@ -50,7 +65,19 @@ const StoreCard = ({ store, isSelected, onSelect }: StoreCardProps) => {
       }`}
     >
       <p className="flex items-center justify-between gap-3 text-[13px]">
-        <span className="text-accent-700 font-medium">{store.category}</span>
+        {/* 카테고리 이름에 이미 가운데 점(카페·디저트)이 있어서, 리뷰 수와는 상세처럼 세로선으로 나눈다.
+            리뷰가 없는 매장은 0을 보여 주지 않는다 (목록이 0으로 도배되지 않게) */}
+        <span className="flex items-center gap-2">
+          <span className="text-accent-700 font-medium">{store.category}</span>
+          {reviewCount > 0 && (
+            <>
+              <span aria-hidden="true" className="h-3 w-px bg-zinc-300" />
+              <span className="text-zinc-600 tabular-nums">
+                리뷰 {formatNumber(reviewCount)}
+              </span>
+            </>
+          )}
+        </span>
         <span className="shrink-0 text-zinc-600 tabular-nums">
           도보 약 {store.walkMinutes}분 · {store.distance}m
         </span>

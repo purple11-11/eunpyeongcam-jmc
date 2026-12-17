@@ -9,6 +9,8 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { ENDPOINT, api } from '@/lib/api';
+import type { ReviewCountsResponse } from '@/lib/reviews';
 import { CATEGORY_ORDER, type Category, type Store } from '@/lib/stores';
 import { CategoryChips, ALL, type CategoryFilter } from './category-chips';
 import { StoreList } from './store-list';
@@ -58,6 +60,31 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
   const listScrollRef = useRef<HTMLDivElement>(null);
   const mobileMapRef = useRef<HTMLDivElement>(null);
   const detailTitleId = useId();
+  // 매장 id → 리뷰 수 (목록 카드에 표시). 못 불러오면 숫자 없이 목록만 보여 준다
+  const [reviewCounts, setReviewCounts] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api
+      .get<ReviewCountsResponse>(ENDPOINT.REVIEW_COUNTS, {
+        signal: controller.signal,
+      })
+      // 그 사이 상세에서 받은 숫자가 더 최신이라 덮어쓰지 않는다
+      .then(({ counts }) =>
+        setReviewCounts((current) => ({ ...counts, ...current })),
+      )
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
+
+  // 상세에서 리뷰를 불러오거나 쓰고 지우면 카드 숫자도 맞춘다
+  const handleReviewTotalChange = useCallback(
+    (storeId: string, total: number) =>
+      setReviewCounts((current) =>
+        current[storeId] === total ? current : { ...current, [storeId]: total },
+      ),
+    [],
+  );
 
   const visibleStores =
     category === ALL
@@ -129,6 +156,7 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
       titleId={detailTitleId}
       closeStyle={closeStyle}
       onClose={closeDetail}
+      onReviewTotalChange={handleReviewTotalChange}
     />
   );
 
@@ -187,6 +215,7 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
           >
             <StoreList
               stores={visibleStores}
+              reviewCounts={reviewCounts}
               selectedId={selectedStore?.id ?? null}
               onSelect={openDetail}
             />

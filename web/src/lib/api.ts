@@ -11,6 +11,7 @@ const segment = (value: string) => encodeURIComponent(value);
 export const ENDPOINT = {
   STORE_REVIEWS: (storeId: string) => `/stores/${segment(storeId)}/reviews`,
   REVIEW: (reviewId: string) => `/reviews/${segment(reviewId)}`,
+  REVIEW_COUNTS: '/review-counts',
 } as const;
 
 export class ApiError extends Error {

@@ -17,6 +17,8 @@ import { ReviewForm } from './review-form';
 type StoreReviewsProps = {
   storeId: string;
   headingId: string;
+  // 전체 리뷰 수가 정해지거나 바뀔 때 알려 준다 (목록 카드의 리뷰 수를 맞추는 용도)
+  onTotalChange: (storeId: string, total: number) => void;
 };
 
 const LIST_ERROR_MESSAGE = '리뷰를 불러오지 못했어요.';
@@ -29,7 +31,11 @@ const LOAD_STATUS = {
 type LoadStatus = (typeof LOAD_STATUS)[keyof typeof LOAD_STATUS];
 
 // 매장 상세 안의 리뷰 영역. 매장이 바뀌면 부모가 key로 새로 만들어 상태를 초기화한다.
-export const StoreReviews = ({ storeId, headingId }: StoreReviewsProps) => {
+export const StoreReviews = ({
+  storeId,
+  headingId,
+  onTotalChange,
+}: StoreReviewsProps) => {
   const [status, setStatus] = useState<LoadStatus>(LOAD_STATUS.LOADING);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -51,7 +57,9 @@ export const StoreReviews = ({ storeId, headingId }: StoreReviewsProps) => {
         );
         const firstReviews = list?.reviews ?? [];
         setReviews(firstReviews);
-        setTotal(list?.total ?? firstReviews.length);
+        const firstTotal = list?.total ?? firstReviews.length;
+        setTotal(firstTotal);
+        onTotalChange(storeId, firstTotal);
         setNextCursor(list?.nextCursor ?? null);
         setStatus(LOAD_STATUS.READY);
       } catch (error) {
@@ -62,7 +70,7 @@ export const StoreReviews = ({ storeId, headingId }: StoreReviewsProps) => {
     };
     load();
     return () => controller.abort();
-  }, [storeId, reloadCount]);
+  }, [storeId, reloadCount, onTotalChange]);
 
   const handleRetry = () => {
     setStatus(LOAD_STATUS.LOADING);
@@ -96,7 +104,8 @@ export const StoreReviews = ({ storeId, headingId }: StoreReviewsProps) => {
 
   const handleCreated = (review: Review) => {
     setReviews((current) => [review, ...current]);
-    setTotal((count) => count + 1);
+    setTotal(total + 1);
+    onTotalChange(storeId, total + 1);
     setIsWriting(false);
   };
 
@@ -107,7 +116,9 @@ export const StoreReviews = ({ storeId, headingId }: StoreReviewsProps) => {
 
   const handleDeleted = (id: string) => {
     setReviews((current) => current.filter((review) => review.id !== id));
-    setTotal((count) => Math.max(0, count - 1));
+    const nextTotal = Math.max(0, total - 1);
+    setTotal(nextTotal);
+    onTotalChange(storeId, nextTotal);
   };
 
   return (
