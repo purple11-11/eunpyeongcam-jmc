@@ -1,3 +1,4 @@
+import { memo, type ReactNode } from 'react';
 import { formatNumber } from '@/lib/format';
 import type { Store } from '@/lib/stores';
 
@@ -7,19 +8,23 @@ type StoreListProps = {
   reviewCounts: Record<string, number>;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  // 보여 줄 매장이 없을 때 대신 보여 줄 내용 (검색 결과 없음 등)
+  emptyState: ReactNode;
 };
 
-export const StoreList = ({
+// 검색어를 칠 때마다 다시 그리지 않도록 memo한다 (받는 값이 그대로면 건너뜀)
+export const StoreList = memo(function StoreList({
   stores,
   reviewCounts,
+  emptyState,
   selectedId,
   onSelect,
-}: StoreListProps) => {
+}: StoreListProps) {
   if (stores.length === 0) {
     return (
-      <p className="px-5 py-12 text-center text-sm text-zinc-500">
-        이 카테고리에는 아직 매장이 없어요.
-      </p>
+      <div className="flex flex-col items-center gap-3 px-5 py-12 text-center text-sm text-zinc-500">
+        {emptyState}
+      </div>
     );
   }
 
@@ -37,7 +42,7 @@ export const StoreList = ({
       ))}
     </ul>
   );
-};
+});
 
 type StoreCardProps = {
   store: Store;

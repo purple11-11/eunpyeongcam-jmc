@@ -3,14 +3,17 @@
 import Image from 'next/image';
 import {
   useCallback,
+  useDeferredValue,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
 import { ENDPOINT, api } from '@/lib/api';
 import type { ReviewCountsResponse } from '@/lib/reviews';
+import { buildSearchIndex, searchStores } from '@/lib/search';
 import { CATEGORY_ORDER, type Category, type Store } from '@/lib/stores';
 import { CategoryChips, ALL, type CategoryFilter } from './category-chips';
 import { StoreList } from './store-list';
@@ -20,6 +23,7 @@ import { ReportLink } from './report-link';
 import { CLOSE_STYLE, StoreDetail, type CloseStyle } from './store-detail';
 import { StorePanel } from './store-panel';
 import { StoreSheet } from './store-sheet';
+import { StoreSearch } from './store-search';
 
 type LunchFinderProps = {
   stores: Store[];
@@ -42,18 +46,20 @@ const useIsDesktop = () =>
     () => false,
   );
 
-const countByCategory = (stores: Store[]) => {
+// 칩 숫자는 검색 결과 기준으로 센다. 0곳인 칩은 숨기되, 지금 고른 칩은 남겨 둔다 (고른 걸 잃지 않게)
+const countByCategory = (stores: Store[], selected: CategoryFilter) => {
   const counts = new Map<Category, number>();
   for (const store of stores) {
     counts.set(store.category, (counts.get(store.category) ?? 0) + 1);
   }
-  return CATEGORY_ORDER.filter((category) => counts.has(category)).map(
-    (category) => ({ category, count: counts.get(category) ?? 0 }),
-  );
+  return CATEGORY_ORDER.filter(
+    (category) => counts.has(category) || category === selected,
+  ).map((category) => ({ category, count: counts.get(category) ?? 0 }));
 };
 
 export const LunchFinder = ({ stores }: LunchFinderProps) => {
   const [category, setCategory] = useState<CategoryFilter>(ALL);
+  const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const isDesktop = useIsDesktop();
@@ -86,21 +92,38 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
     [],
   );
 
-  const visibleStores =
-    category === ALL
-      ? stores
-      : stores.filter((store) => store.category === category);
+  // 검색창은 입력 즉시 바뀌고, 목록·지도는 늦춘 검색어로 그린다.
+  // 지도 점(68개)을 다시 그리는 게 무거워서, 빠르게 치는 동안엔 React가 중간 글자의 그리기를 건너뛰고 마지막 글자로만 그린다.
+  // 디바운스와 달리 정해진 지연이 없어서 기기가 빠르면 바로 반영된다.
+  const deferredQuery = useDeferredValue(query);
+  const searchIndex = useMemo(() => buildSearchIndex(stores), [stores]);
+  const matchedStores = useMemo(
+    () => searchStores(stores, searchIndex, deferredQuery),
+    [stores, searchIndex, deferredQuery],
+  );
+  const trimmedQuery = deferredQuery.trim();
+  const hasQuery = trimmedQuery !== '';
+  const visibleStores = useMemo(
+    () =>
+      category === ALL
+        ? matchedStores
+        : matchedStores.filter((store) => store.category === category),
+    [matchedStores, category],
+  );
   const selectedStore =
     visibleStores.find((store) => store.id === selectedId) ?? null;
 
   // 매장을 고르면 지도 이동과 함께 상세(PC 왼쪽 패널, 모바일 바텀 시트)를 연다.
   // 모바일에서 뒤로 가기를 누르면 사이트를 벗어나지 않고 상세만 닫히도록 기록을 하나 쌓는다.
-  const openDetail = (id: string) => {
-    setSelectedId(id);
-    if (isDetailOpen) return;
-    window.history.pushState({ storeDetail: true }, '');
-    setIsDetailOpen(true);
-  };
+  const openDetail = useCallback(
+    (id: string) => {
+      setSelectedId(id);
+      if (isDetailOpen) return;
+      window.history.pushState({ storeDetail: true }, '');
+      setIsDetailOpen(true);
+    },
+    [isDetailOpen],
+  );
 
   const closeDetail = useCallback(() => {
     if (!isDetailOpen) return;
@@ -129,26 +152,70 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
     return () => cancelAnimationFrame(frame);
   }, [isDetailOpen, detailTitleId]);
 
-  // 카테고리를 바꾸면 새 목록을 처음부터 보여 준다
-  const handleCategoryChange = (next: CategoryFilter) => {
+  // 카테고리나 검색어를 바꾸면 새 목록을 처음부터 보여 준다
+  const handleCategoryChange = useCallback((next: CategoryFilter) => {
     setCategory(next);
+    setSelectedId(null);
+    listScrollRef.current?.scrollTo({ top: 0 });
+  }, []);
+
+  const handleQueryChange = (next: string) => {
+    // 검색은 늘 전체에서 시작한다. 고른 카테고리에 결과가 없으면 0곳 칩만 남아 어색해서다.
+    // 검색한 뒤에 칩을 누르면 그 안에서 다시 좁힐 수 있다
+    if (query.trim() === '' && next.trim() !== '') setCategory(ALL);
+    setQuery(next);
     setSelectedId(null);
     listScrollRef.current?.scrollTo({ top: 0 });
   };
 
+  // 목록을 다시 그리지 않아도 될 때는 같은 값을 넘기도록 memo해 둔다 (StoreList가 memo라서)
+  const matchedCount = matchedStores.length;
+  const emptyState = useMemo(
+    () =>
+      !hasQuery ? (
+        <p>이 카테고리에는 아직 매장이 없어요.</p>
+      ) : matchedCount > 0 ? (
+        // 검색 결과는 있는데 고른 카테고리에 없을 때
+        <>
+          <p>
+            {category}에는 ‘{trimmedQuery}’에 맞는 매장이 없어요.
+          </p>
+          <button
+            type="button"
+            onClick={() => handleCategoryChange(ALL)}
+            className="hover:border-accent-500 hover:text-accent-700 cursor-pointer rounded-full border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 transition-colors"
+          >
+            전체에서 {matchedCount}곳 보기
+          </button>
+        </>
+      ) : (
+        <>
+          <p>‘{trimmedQuery}’에 맞는 매장이 없어요.</p>
+          <p className="text-xs text-zinc-400">
+            식권을 쓸 수 있는 곳인데 목록에 없다면 알려 주세요.
+          </p>
+          <ReportLink />
+        </>
+      ),
+    [hasQuery, matchedCount, category, trimmedQuery, handleCategoryChange],
+  );
+
   // 지도에서 마커를 누르면 목록의 해당 매장이 목록 맨 위에 오도록 스크롤한다.
   // scrollIntoView는 바깥 화면까지 같이 스크롤할 수 있어서 목록 영역만 직접 스크롤한다.
-  const handleSelectFromMap = (id: string) => {
-    openDetail(id);
-    const list = listScrollRef.current;
-    const card = document.getElementById(`store-${id}`);
-    if (!list || !card) return;
-    const top =
-      list.scrollTop +
-      card.getBoundingClientRect().top -
-      list.getBoundingClientRect().top;
-    list.scrollTo({ top, behavior: 'smooth' });
-  };
+  const handleSelectFromMap = useCallback(
+    (id: string) => {
+      openDetail(id);
+      const list = listScrollRef.current;
+      const card = document.getElementById(`store-${id}`);
+      if (!list || !card) return;
+      const top =
+        list.scrollTop +
+        card.getBoundingClientRect().top -
+        list.getBoundingClientRect().top;
+      list.scrollTo({ top, behavior: 'smooth' });
+    },
+    [openDetail],
+  );
 
   const detail = (store: Store, closeStyle: CloseStyle) => (
     <StoreDetail
@@ -201,9 +268,14 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
         {/* 본문(main): 카테고리와 매장 목록. PC에서는 상세 패널이 이 영역을 덮는다 */}
         <main className="relative flex min-h-0 flex-1 flex-col">
           <div className="shrink-0 border-b border-zinc-100">
+            <StoreSearch
+              value={query}
+              onChange={handleQueryChange}
+              resultCount={hasQuery ? matchedStores.length : null}
+            />
             <CategoryChips
-              total={stores.length}
-              counts={countByCategory(stores)}
+              total={matchedStores.length}
+              counts={countByCategory(matchedStores, category)}
               selected={category}
               onChange={handleCategoryChange}
             />
@@ -216,6 +288,7 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
             <StoreList
               stores={visibleStores}
               reviewCounts={reviewCounts}
+              emptyState={emptyState}
               selectedId={selectedStore?.id ?? null}
               onSelect={openDetail}
             />

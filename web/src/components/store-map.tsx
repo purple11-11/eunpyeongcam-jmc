@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { CustomOverlayMap, Map, useKakaoLoader } from 'react-kakao-maps-sdk';
 import { CAMPUS, type Store } from '@/lib/stores';
 
@@ -18,13 +18,14 @@ type StoreMapProps = {
   onSelect: (id: string) => void;
 };
 
-export const StoreMap = (props: StoreMapProps) => {
+// 검색어를 칠 때마다 지도 점을 다시 그리지 않도록 memo한다 (받는 값이 그대로면 건너뜀)
+export const StoreMap = memo(function StoreMap(props: StoreMapProps) {
   // 키가 없으면(환경 변수 NEXT_PUBLIC_KAKAO_JS_KEY 미설정) 지도 로드 실패와 같은 안내를 보여 준다
   if (!KAKAO_JS_KEY) {
     return <MapMessage>{MAP_ERROR_MESSAGE}</MapMessage>;
   }
   return <KakaoStoreMap appkey={KAKAO_JS_KEY} {...props} />;
-};
+});
 
 const KakaoStoreMap = ({
   appkey,
