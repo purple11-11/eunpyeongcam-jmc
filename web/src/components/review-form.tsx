@@ -12,6 +12,7 @@ import {
 import { ApiError, ENDPOINT, api, toErrorMessage } from '@/lib/api';
 import { releaseFocus } from '@/lib/focus';
 import { ButtonLabel } from './button-label';
+import { PasswordInput } from './password-input';
 import { PhotoTooLargeError, resizePhoto } from '@/lib/resize-photo';
 import {
   IDEMPOTENCY_KEY_HEADER,
@@ -451,13 +452,9 @@ export const ReviewForm = ({
             비밀번호
             <RequiredMark />
           </label>
-          <input
+          <PasswordInput
             {...fieldProps(FIELD.PASSWORD, `${formId}-password-hint`)}
-            type="password"
             required
-            autoComplete="off"
-            data-1p-ignore
-            data-lpignore="true"
             maxLength={REVIEW_LIMITS.PASSWORD_MAX_LENGTH}
             className={fieldClass}
           />

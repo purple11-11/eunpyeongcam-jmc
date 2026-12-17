@@ -11,6 +11,7 @@ import {
   type ReviewListResponse,
 } from '@/lib/reviews';
 import { ButtonLabel } from './button-label';
+import { PasswordInput } from './password-input';
 import { ReviewForm } from './review-form';
 
 type StoreReviewsProps = {
@@ -346,18 +347,15 @@ const ReviewItem = ({
             비밀번호
           </label>
           <div className="flex gap-2">
-            <input
+            <PasswordInput
               id={passwordId}
-              type="password"
               required
               autoFocus
-              autoComplete="off"
-              data-1p-ignore
-              data-lpignore="true"
               placeholder="비밀번호"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              className="focus:border-accent-600 focus:ring-accent-600/20 min-w-0 flex-1 rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:ring-2"
+              wrapperClassName="min-w-0 flex-1"
+              className="focus:border-accent-600 focus:ring-accent-600/20 h-full w-full rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:ring-2"
             />
             <button
               type="submit"
