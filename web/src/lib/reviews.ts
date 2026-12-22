@@ -57,6 +57,17 @@ export type ReviewListResponse = {
 export type ReviewResponse = { review: Review };
 // 매장 id → 공개 리뷰 수. 리뷰가 없는 매장은 빠진다
 export type ReviewCountsResponse = { counts: Record<string, number> };
+
+// 목록 위 '최근 리뷰'에 보여 줄 개수
+export const RECENT_REVIEW_LIMIT = 5;
+// 최근 리뷰 한 줄. 어느 매장 리뷰인지 알아야 해서 매장 id를 같이 내려 준다 (사진은 상세에서만 본다)
+export type RecentReview = Pick<
+  Review,
+  'id' | 'authorName' | 'body' | 'createdAt'
+> & {
+  storeId: string;
+};
+export type RecentReviewsResponse = { reviews: RecentReview[] };
 // 리뷰 작성 요청마다 브라우저가 만들어 보내는 id를 담는 헤더.
 // 응답이 끊겨 같은 요청을 다시 보내도 서버가 처음 만든 리뷰를 돌려줘서, 리뷰가 두 번 생기지 않는다
 export const IDEMPOTENCY_KEY_HEADER = 'Idempotency-Key';
