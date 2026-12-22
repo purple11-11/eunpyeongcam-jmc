@@ -16,6 +16,7 @@ import type { ReviewCountsResponse } from '@/lib/reviews';
 import { buildSearchIndex, hasSearchKeyword, searchStores } from '@/lib/search';
 import { CATEGORY_ORDER, type Category, type Store } from '@/lib/stores';
 import { CategoryChips, ALL, type CategoryFilter } from './category-chips';
+import { RECENT_REVIEW_ATTRIBUTE, RecentReviews } from './recent-reviews';
 import { StoreList } from './store-list';
 import { StoreMap } from './store-map';
 import { SiteFooter } from './site-footer';
@@ -23,6 +24,7 @@ import { ReportLink } from './report-link';
 import { CLOSE_STYLE, StoreDetail, type CloseStyle } from './store-detail';
 import { StorePanel } from './store-panel';
 import { StoreSheet } from './store-sheet';
+import type { ReviewFocusRequest } from './store-reviews';
 import { StoreSearch } from './store-search';
 
 type LunchFinderProps = {
@@ -83,12 +85,24 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
     return () => controller.abort();
   }, []);
 
+  // 최근 리뷰를 다시 불러오는 신호. 상세에서 리뷰를 쓰거나 지우면 1 늘린다
+  const [recentRefreshKey, setRecentRefreshKey] = useState(0);
+  // 상세에서 마지막으로 본 매장별 리뷰 수. 상세를 처음 열 때 불러온 수와, 쓰고 지워서 바뀐 수를 가르는 데 쓴다
+  const shownTotalsRef = useRef<Record<string, number>>({});
+
   // 상세에서 리뷰를 불러오거나 쓰고 지우면 카드 숫자도 맞춘다
   const handleReviewTotalChange = useCallback(
-    (storeId: string, total: number) =>
+    (storeId: string, total: number) => {
+      const previous = shownTotalsRef.current[storeId];
+      shownTotalsRef.current[storeId] = total;
+
+      if (previous !== undefined && previous !== total) {
+        setRecentRefreshKey((key) => key + 1);
+      }
       setReviewCounts((current) =>
         current[storeId] === total ? current : { ...current, [storeId]: total },
-      ),
+      );
+    },
     [],
   );
 
@@ -116,11 +130,21 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
   const selectedStore =
     visibleStores.find((store) => store.id === selectedId) ?? null;
 
+  // 최근 리뷰 카드로 열었을 때 상세에서 스크롤할 리뷰. 누를 때마다 새 객체라 같은 리뷰를 다시 눌러도 다시 스크롤한다.
+  // 목록·지도로 열면 비운다
+  const [focusRequest, setFocusRequest] = useState<ReviewFocusRequest | null>(
+    null,
+  );
+  // 상세를 닫을 때 포커스를 돌려줄 최근 리뷰 카드. 목록·지도로 열었으면 null이고 그 매장 카드로 돌아간다
+  const returnReviewIdRef = useRef<string | null>(null);
+
   // 매장을 고르면 지도 이동과 함께 상세(PC 왼쪽 패널, 모바일 바텀 시트)를 연다.
   // 모바일에서 뒤로 가기를 누르면 사이트를 벗어나지 않고 상세만 닫히도록 기록을 하나 쌓는다.
   const openDetail = useCallback(
-    (id: string) => {
+    (id: string, reviewId: string | null = null) => {
       setSelectedId(id);
+      setFocusRequest(reviewId ? { storeId: id, reviewId } : null);
+      returnReviewIdRef.current = reviewId;
       if (isDetailOpen) return;
       window.history.pushState({ storeDetail: true }, '');
       setIsDetailOpen(true);
@@ -128,14 +152,21 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
     [isDetailOpen],
   );
 
+  // 목록 카드와 지도 마커는 매장 id만 넘긴다
+  const openStore = useCallback((id: string) => openDetail(id), [openDetail]);
+
   const closeDetail = useCallback(() => {
     if (!isDetailOpen) return;
     setIsDetailOpen(false);
     if (window.history.state?.storeDetail) window.history.back();
-    // 닫으면 그 매장 카드로 포커스를 돌려준다
+    // 닫으면 상세를 연 카드(최근 리뷰 카드나 매장 카드)로 포커스를 돌려준다
+    const returnReviewId = returnReviewIdRef.current;
+    const selector = returnReviewId
+      ? `[${RECENT_REVIEW_ATTRIBUTE}="${CSS.escape(returnReviewId)}"]`
+      : `#store-${selectedId} button`;
     requestAnimationFrame(() => {
       document
-        .querySelector<HTMLButtonElement>(`#store-${selectedId} button`)
+        .querySelector<HTMLButtonElement>(selector)
         ?.focus({ preventScroll: true });
     });
   }, [isDetailOpen, selectedId]);
@@ -213,7 +244,7 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
   // scrollIntoView는 바깥 화면까지 같이 스크롤할 수 있어서 목록 영역만 직접 스크롤한다.
   const handleSelectFromMap = useCallback(
     (id: string) => {
-      openDetail(id);
+      openStore(id);
       const list = listScrollRef.current;
       const card = document.getElementById(`store-${id}`);
       if (!list || !card) return;
@@ -223,7 +254,7 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
         list.getBoundingClientRect().top;
       list.scrollTo({ top, behavior: 'smooth' });
     },
-    [openDetail],
+    [openStore],
   );
 
   const detail = (store: Store, closeStyle: CloseStyle) => (
@@ -233,6 +264,7 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
       closeStyle={closeStyle}
       onClose={closeDetail}
       onReviewTotalChange={handleReviewTotalChange}
+      focusRequest={focusRequest}
     />
   );
 
@@ -294,12 +326,20 @@ export const LunchFinder = ({ stores }: LunchFinderProps) => {
             ref={listScrollRef}
             className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain"
           >
+            {/* 검색하거나 카테고리를 고르면 매장 찾기에 집중하도록 숨긴다.
+                없애지 않고 숨기기만 해서, 돌아올 때 다시 불러오거나 목록이 밀리지 않게 한다 */}
+            <RecentReviews
+              stores={stores}
+              hidden={hasQuery || deferredCategory !== ALL}
+              refreshKey={recentRefreshKey}
+              onSelect={openDetail}
+            />
             <StoreList
               stores={visibleStores}
               reviewCounts={reviewCounts}
               emptyState={emptyState}
               selectedId={selectedStore?.id ?? null}
-              onSelect={openDetail}
+              onSelect={openStore}
             />
             <SiteFooter />
           </div>

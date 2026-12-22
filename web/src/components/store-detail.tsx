@@ -1,5 +1,5 @@
 import type { Store } from '@/lib/stores';
-import { StoreReviews } from './store-reviews';
+import { StoreReviews, type ReviewFocusRequest } from './store-reviews';
 
 // 닫기 버튼 모양: 모바일 시트는 X, PC 패널은 "← 목록"
 export const CLOSE_STYLE = {
@@ -14,6 +14,7 @@ type StoreDetailProps = {
   closeStyle: CloseStyle;
   onClose: () => void;
   onReviewTotalChange: (storeId: string, total: number) => void;
+  focusRequest: ReviewFocusRequest | null;
 };
 
 // 매장 상세 내용. PC 왼쪽 패널과 모바일 바텀 시트가 같이 쓴다.
@@ -23,6 +24,7 @@ export const StoreDetail = ({
   closeStyle,
   onClose,
   onReviewTotalChange,
+  focusRequest,
 }: StoreDetailProps) => {
   const address = store.addressDetail
     ? `${store.roadAddress}, ${store.addressDetail}`
@@ -115,6 +117,7 @@ export const StoreDetail = ({
         storeId={store.id}
         headingId={`${titleId}-reviews`}
         onTotalChange={onReviewTotalChange}
+        focusRequest={focusRequest}
       />
     </div>
   );

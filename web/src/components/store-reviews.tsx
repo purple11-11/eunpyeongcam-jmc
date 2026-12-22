@@ -19,9 +19,41 @@ type StoreReviewsProps = {
   headingId: string;
   // 전체 리뷰 수가 정해지거나 바뀔 때 알려 준다 (목록 카드의 리뷰 수를 맞추는 용도)
   onTotalChange: (storeId: string, total: number) => void;
+  // 열자마자 보여 줄 리뷰 (최근 리뷰 카드에서 들어왔을 때). 스크롤해서 잠깐 강조한다
+  focusRequest: ReviewFocusRequest | null;
 };
 
+// 어느 매장의 어느 리뷰로 스크롤할지. 다른 매장 요청이면 무시한다
+export type ReviewFocusRequest = { storeId: string; reviewId: string };
+
 const LIST_ERROR_MESSAGE = '리뷰를 불러오지 못했어요.';
+
+// 리뷰 하나를 찾을 때 쓰는 data 속성
+const REVIEW_ID_ATTRIBUTE = 'data-review-id';
+const HIGHLIGHT_DURATION_MS = 2000;
+
+// 그 리뷰로 스크롤하고 배경을 잠깐 칠했다가 지운다. 상태 없이 DOM 애니메이션으로만 처리한다
+const scrollToReview = (reviewId: string) => {
+  const target = document.querySelector<HTMLElement>(
+    `[${REVIEW_ID_ATTRIBUTE}="${CSS.escape(reviewId)}"]`,
+  );
+  if (!target) return;
+  const reduceMotion = window.matchMedia(
+    '(prefers-reduced-motion: reduce)',
+  ).matches;
+  target.scrollIntoView({
+    block: 'center',
+    behavior: reduceMotion ? 'auto' : 'smooth',
+  });
+  target.animate(
+    [
+      { backgroundColor: 'var(--color-accent-50)' },
+      { backgroundColor: 'var(--color-accent-50)', offset: 0.6 },
+      { backgroundColor: 'transparent' },
+    ],
+    { duration: HIGHLIGHT_DURATION_MS, easing: 'ease-out' },
+  );
+};
 
 const LOAD_STATUS = {
   LOADING: 'loading',
@@ -35,6 +67,7 @@ export const StoreReviews = ({
   storeId,
   headingId,
   onTotalChange,
+  focusRequest,
 }: StoreReviewsProps) => {
   const [status, setStatus] = useState<LoadStatus>(LOAD_STATUS.LOADING);
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -75,6 +108,14 @@ export const StoreReviews = ({
   useEffect(() => {
     if (status === LOAD_STATUS.READY) onTotalChange(storeId, total);
   }, [status, storeId, total, onTotalChange]);
+
+  // 리뷰를 다 불러온 뒤에 스크롤한다. 요청이 새로 오거나(새 객체) 다시 불러왔을 때만 다시 돈다
+  useEffect(() => {
+    if (focusRequest?.storeId !== storeId || status !== LOAD_STATUS.READY) {
+      return;
+    }
+    scrollToReview(focusRequest.reviewId);
+  }, [focusRequest, storeId, status]);
 
   const handleRetry = () => {
     setStatus(LOAD_STATUS.LOADING);
@@ -294,7 +335,11 @@ const ReviewItem = ({
     'cursor-pointer rounded-full px-2 py-1 text-xs transition-colors hover:bg-zinc-100 hover:text-zinc-800';
 
   return (
-    <article className="py-4">
+    // 강조 배경이 글자에 붙지 않게 양옆으로 살짝 넓혀 둔다 (평소엔 투명이라 보이지 않는다)
+    <article
+      {...{ [REVIEW_ID_ATTRIBUTE]: review.id }}
+      className="-mx-3 scroll-my-4 rounded-xl px-3 py-4"
+    >
       <div className="flex items-center justify-between gap-3 text-[13px] text-zinc-500">
         <p className="min-w-0 truncate">
           <span className="font-semibold text-zinc-800">

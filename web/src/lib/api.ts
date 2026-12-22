@@ -12,6 +12,7 @@ export const ENDPOINT = {
   STORE_REVIEWS: (storeId: string) => `/stores/${segment(storeId)}/reviews`,
   REVIEW: (reviewId: string) => `/reviews/${segment(reviewId)}`,
   REVIEW_COUNTS: '/review-counts',
+  RECENT_REVIEWS: '/recent-reviews',
 } as const;
 
 export class ApiError extends Error {
