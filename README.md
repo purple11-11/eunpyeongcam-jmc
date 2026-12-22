@@ -29,6 +29,7 @@ SeSAC 은평캠퍼스 1만 원 식권(비플페이) 사용처를 찾고 교육�
 - **카카오맵 바로가기**: 메뉴, 영업시간 확인
 - **리뷰**: 이름, 내용, 사진 최대 3장
   - 목록 카드에 매장별 리뷰 수 표시
+  - 목록 위에 **최근 리뷰** 5개. 누르면 그 리뷰로 바로 이동
   - 캠퍼스에 공유한 "등록 코드"가 있어야 작성 가능 (로그인 없음)
   - 작성할 때 입력한 비밀번호로 수정, 삭제
   - 20개씩 불러오고 "더 보기"로 이어서 보기
@@ -40,13 +41,13 @@ PC: 왼쪽 목록, 오른쪽 지도. 매장을 고르면 왼쪽에 상세와 리
 
 | 목록과 지도 | 매장 상세와 리뷰 |
 |:---:|:---:|
-| <img src="docs/images/desktop-list.webp" alt="왼쪽에 검색창, 카테고리 칩, 매장 목록이 있고 오른쪽에 지도가 보이는 PC 화면" width="420"> | <img src="docs/images/desktop-reviews.webp" alt="왼쪽 패널에 매장 상세와 리뷰가 보이고 지도에 매장이 표시된 PC 화면" width="420"> |
+| <img src="docs/images/desktop-list.webp" alt="왼쪽에 검색창, 카테고리 칩, 최근 리뷰, 매장 목록이 있고 오른쪽에 지도가 보이는 PC 화면" width="420"> | <img src="docs/images/desktop-reviews.webp" alt="왼쪽 패널에 매장 상세와 리뷰가 보이고 지도에 매장이 표시된 PC 화면" width="420"> |
 
 모바일: 위에 지도, 아래 목록. 매장을 고르면 바텀 시트로 상세와 리뷰
 
 | 목록과 지도 | 매장 상세와 리뷰 | 리뷰 쓰기 |
 |:---:|:---:|:---:|
-| <img src="docs/images/mobile-list.webp" alt="지도 아래 검색창, 카테고리 칩, 리뷰 수가 표시된 가까운 순 매장 목록" width="260"> | <img src="docs/images/mobile-reviews.webp" alt="매장 상세 바텀 시트와 사진이 있는 리뷰 목록" width="260"> | <img src="docs/images/mobile-review-form.webp" alt="이름, 내용, 사진, 등록 코드, 비밀번호를 입력하는 리뷰 폼" width="260"> |
+| <img src="docs/images/mobile-list.webp" alt="지도 아래 검색창, 카테고리 칩, 최근 리뷰, 가까운 순 매장 목록" width="260"> | <img src="docs/images/mobile-reviews.webp" alt="매장 상세 바텀 시트와 사진이 있는 리뷰 목록" width="260"> | <img src="docs/images/mobile-review-form.webp" alt="이름, 내용, 사진, 등록 코드, 비밀번호를 입력하는 리뷰 폼" width="260"> |
 
 ## 기술 스택
 
